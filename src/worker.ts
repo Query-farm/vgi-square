@@ -1,13 +1,13 @@
 /**
  * The worker entry point.
  *
- *   bin/vgi-starter-worker                      # stdio: what DuckDB launches by default
- *   bin/vgi-starter-worker --http --port 8000   # HTTP: for Docker / hosted deploys
- *   bin/vgi-starter-worker --help
+ *   bin/vgi-square-worker                      # stdio: what DuckDB launches by default
+ *   bin/vgi-square-worker --http --port 8000   # HTTP: for Docker / hosted deploys
+ *   bin/vgi-square-worker --help
  *
  * Attach it from DuckDB:
  *
- *   ATTACH 'starter' (TYPE vgi, LOCATION '/abs/path/to/bin/vgi-starter-worker');
+ *   ATTACH 'square' (TYPE vgi, LOCATION '/abs/path/to/bin/vgi-square-worker');
  */
 
 import { CATALOG } from "./catalog.ts";
