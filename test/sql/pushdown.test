@@ -98,12 +98,12 @@ SELECT count(*) FROM square.commerce.orders WHERE order_status = 'other'
 
 # ---- commerce.order_lines: order_created_at -> created_at filter
 
-query TI
+query TT
 SELECT order_id, quantity FROM square.commerce.order_lines WHERE order_created_at < TIMESTAMPTZ '2024-01-01'
 ORDER BY line_id
 ----
-ORD6KWDPOP	1
-ORD6KWDPOP	2
+ORD6KWDPOP	1.0000
+ORD6KWDPOP	2.0000
 
 query T
 SELECT j->>'$.query.filter.date_time_filter.created_at.end_at' FROM last_request('/v2/orders/search', 6)
@@ -148,7 +148,7 @@ SELECT j->>'$.query.filter.date_time_filter.closed_at.start_at', j->>'$.query.so
 query I
 SELECT count(*) FROM square.commerce.refunds
 ----
-3
+4
 
 query TT
 SELECT j->>'$.begin_time', j->>'$.sort_order' FROM last_request('/v2/refunds', 1)
@@ -157,8 +157,10 @@ SELECT j->>'$.begin_time', j->>'$.sort_order' FROM last_request('/v2/refunds', 1
 
 query T
 SELECT refund_id FROM square.commerce.refunds WHERE created_at >= TIMESTAMPTZ '2026-01-01' AND raw_status = 'COMPLETED'
+ORDER BY refund_id
 ----
 REF1USDWEB
+REF3UNLINKED
 
 query TT
 SELECT j->>'$.begin_time', j->>'$.status' FROM last_request('/v2/refunds', 2)

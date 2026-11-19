@@ -53,7 +53,7 @@ All tables need a `square` secret (see [Authentication](#authentication)).
 |---|---|---|
 | `orders` | order | `POST /v2/orders/search` over every location (10 per request) |
 | `order_lines` | order line item | the same orders; `product_id`/`sku` via `POST /v2/catalog/batch-retrieve` when selected |
-| `refunds` | payment refund linked to an order | `GET /v2/refunds` (ListPaymentRefunds) |
+| `refunds` | payment refund (unlinked ones with NULL `order_id`) | `GET /v2/refunds` (ListPaymentRefunds) |
 | `products` | catalog ITEM_VARIATION | `POST /v2/catalog/search` (ITEM, variations nested); `inventory_quantity` via `POST /v2/inventory/counts/batch-retrieve` when selected |
 | `customers` | customer profile | `POST /v2/customers/search` |
 
@@ -86,12 +86,12 @@ Column names, types, order and nullability are exactly those of `COMMERCE-VOCABU
   line discounts, **excluding tax**. Square apportions order-level discounts onto lines, so
   **`sum(order_lines.line_total) = orders.subtotal − orders.discount_total`** for every order
   (asserted in `test/sql/commerce.test`), and `total = subtotal − discount_total +
-  shipping_total + tax_total + main.orders.total_tip_money`. `quantity` is `INTEGER` per the
-  vocabulary: fractional (by-weight) Square quantities are rounded half away from zero; the exact
-  value is `main.order_line_items.quantity`.
-- **Refunds:** `refund_id`/`raw_status` come from the PaymentRefund (PENDING, COMPLETED,
-  REJECTED, FAILED). Unlinked refunds (no order) are left out because `order_id` is NOT NULL;
-  they are in `main.refunds`.
+  shipping_total + tax_total + main.orders.total_tip_money`. `quantity` is the exact Square
+  quantity as `DECIMAL(18,4)` (by-weight sales keep their fraction, so `quantity × unit_price` =
+  gross sales); Square allows a fifth decimal digit, which is rounded half away from zero (the
+  five-digit value is in `main.order_line_items.quantity`).
+- **Refunds:** every PaymentRefund; `raw_status` is its status (PENDING, COMPLETED, REJECTED,
+  FAILED). `order_id` is NULL for unlinked refunds (money returned without a payment).
 - **Products:** `status` archived for archived items, else active. `price` is NULL for
   variable pricing. `inventory_quantity` = IN_STOCK units across all locations (truncated to
   whole units), NULL when the variation does not track inventory. `vendor` and `url` are NULL.

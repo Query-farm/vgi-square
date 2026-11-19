@@ -8,7 +8,7 @@
  */
 
 import type { SquareLocation, StoreContext } from "./client.ts";
-import { type Money, minor, moneyToDecimal, quantityToDecimal, quantityToInt } from "./money.ts";
+import { type Money, minor, moneyToDecimal, quantityToDecimal, quantityToDecimal4 } from "./money.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: Square JSON is untyped.
 export type Json = Record<string, any>;
@@ -248,7 +248,7 @@ export function commerceLines(order: Json, store: StoreContext, variations: Vari
       variant_id: s(line.catalog_object_id),
       sku: v?.sku ?? null,
       title: s(line.name),
-      quantity: quantityToInt(line.quantity) ?? 0,
+      quantity: quantityToDecimal4(line.quantity) ?? 0n,
       unit_price: money(unitMinor(line), currency),
       discount_total: money(minor(line.total_discount_money), currency),
       tax_total: money(minor(line.total_tax_money), currency),
@@ -265,7 +265,7 @@ export function commerceRefund(refund: Json, store: StoreContext): Row {
     platform: PLATFORM,
     store_id: store.merchantId,
     refund_id: refund.id,
-    order_id: refund.order_id,
+    order_id: s(refund.order_id),
     created_at: ts(refund.created_at),
     amount: money(minor(refund.amount_money), currency),
     currency,

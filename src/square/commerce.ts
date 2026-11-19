@@ -129,12 +129,12 @@ const ORDER_LINES: TableSpec = {
     "ITEM_VARIATION id (catalog_object_id); product_id (the ITEM id) and sku are looked up in the catalog only when " +
     "selected or filtered. unit_price = base price + modifier prices per unit. line_total = gross sales − " +
     "line discounts, EXCLUDING tax, so per order sum(line_total) = orders.subtotal − orders.discount_total. " +
-    "quantity is `INTEGER`: fractional Square quantities (weights) are rounded half away from zero; the exact " +
-    "value is in main.order_line_items.quantity. Filter on order_created_at to push the date range down.",
+    "quantity is the exact Square quantity as `DECIMAL(18,4)` (by-weight sales keep their fraction; a rare " +
+    "fifth decimal digit is rounded). Filter on order_created_at to push the date range down.",
   docMd:
     "## commerce.order_lines\n\nOne row per order line item.\n\n" +
     "- `line_total` excludes tax: `sum(line_total) = subtotal − discount_total` per order\n" +
-    "- `quantity` rounds fractional Square quantities; exact values in `main.order_line_items`\n" +
+    "- `quantity` is exact `DECIMAL(18,4)`, fractional for by-weight sales\n" +
     "- `product_id` / `sku` cost one catalog lookup per page, only when selected",
   pushdown:
     "order_created_at ranges become the SearchOrders created_at date_time_filter; product_id and sku are fetched " +
@@ -148,7 +148,7 @@ const ORDER_LINES: TableSpec = {
     C.str("variant_id", "Square catalog ITEM_VARIATION id (catalog_object_id)."),
     C.str("sku", "Variation SKU from the catalog."),
     C.str("title", "Line item name."),
-    C.int("quantity", "Units sold (fractional Square quantities rounded half away from zero).", false),
+    C.qty4("quantity", "Units sold, exact (fractional for by-weight sales, e.g. 1.5 kg).", false),
     C.money("unit_price", "Per-unit price: base price plus modifier prices."),
     C.money(
       "discount_total",
@@ -193,15 +193,14 @@ const REFUNDS: TableSpec = {
   name: "refunds",
   schema: "commerce",
   title: "Commerce Refunds",
-  description: "Square payment refunds linked to an order, in the shared commerce vocabulary.",
+  description: "Every Square payment refund, including unlinked ones, in the shared commerce vocabulary.",
   category: "refunds",
   keywords: "refunds, returns, refunded amount, commerce vocabulary, payment refunds",
   docLlm:
-    "One row per Square payment refund (ListPaymentRefunds) that is linked to an order, in the cross-platform " +
-    "commerce shape. raw_status is the Square refund status (PENDING, COMPLETED, REJECTED, FAILED). Unlinked " +
-    "refunds (no order) are only in main.refunds. amount is `DECIMAL(18,4)` in the refund currency.",
-  docMd:
-    "## commerce.refunds\n\nSquare payment refunds that belong to an order. Unlinked refunds are in `main.refunds`.",
+    "One row per Square payment refund (ListPaymentRefunds) in the cross-platform commerce shape. raw_status " +
+    "is the Square refund status (PENDING, COMPLETED, REJECTED, FAILED). order_id is NULL for unlinked refunds " +
+    "(money returned without a payment). amount is `DECIMAL(18,4)` in the refund currency.",
+  docMd: "## commerce.refunds\n\nEvery Square payment refund; `order_id` is NULL for unlinked refunds.",
   pushdown:
     "created_at ranges become begin_time / end_time (begin_time is always sent, since Square defaults it to one " +
     "year ago); raw_status = 'X' becomes the status parameter.",
@@ -209,7 +208,7 @@ const REFUNDS: TableSpec = {
     C.str("platform", PLATFORM_DOC, false),
     C.str("store_id", STORE_DOC, false),
     C.str("refund_id", "Square payment refund id.", false),
-    C.str("order_id", "Square order the refunded payment belongs to.", false),
+    C.str("order_id", "Square order the refunded payment belongs to; NULL for unlinked refunds."),
     C.time("created_at", "When the refund was requested (UTC).", false),
     C.money("amount", "Refunded amount in the refund currency.", false),
     C.str("currency", "ISO 4217 currency of amount.", false),
@@ -228,7 +227,7 @@ const REFUNDS: TableSpec = {
   plan: async (ctx) => [refundsPhase(ctx, { created: "created_at", status: "raw_status" })],
   rows: async (refunds, ctx) => {
     const store = await ctx.store();
-    return refunds.filter((r) => typeof r.order_id === "string" && r.order_id).map((r) => commerceRefund(r, store));
+    return refunds.map((r) => commerceRefund(r, store));
   },
 };
 

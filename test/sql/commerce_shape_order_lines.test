@@ -26,7 +26,7 @@ product_id	VARCHAR	true
 variant_id	VARCHAR	true
 sku	VARCHAR	true
 title	VARCHAR	true
-quantity	INTEGER	false
+quantity	DECIMAL(18,4)	false
 unit_price	DECIMAL(18,4)	true
 discount_total	DECIMAL(18,4)	true
 tax_total	DECIMAL(18,4)	true

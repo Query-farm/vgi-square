@@ -21,7 +21,7 @@ SELECT column_name, data_type, is_nullable FROM duckdb_columns() WHERE database_
 platform	VARCHAR	false
 store_id	VARCHAR	false
 refund_id	VARCHAR	false
-order_id	VARCHAR	false
+order_id	VARCHAR	true
 created_at	TIMESTAMP WITH TIME ZONE	false
 amount	DECIMAL(18,4)	false
 currency	VARCHAR	false

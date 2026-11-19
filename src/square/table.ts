@@ -71,6 +71,7 @@ export const C = {
     mk(name, timestampMicros("UTC"), "TIMESTAMP WITH TIME ZONE", doc, nullable),
   money: (name: string, doc: string, nullable = true) =>
     mk(name, decimal128(MONEY_PRECISION, MONEY_SCALE), `DECIMAL(${MONEY_PRECISION},${MONEY_SCALE})`, doc, nullable),
+  qty4: (name: string, doc: string, nullable = true) => mk(name, decimal128(18, 4), "DECIMAL(18,4)", doc, nullable),
   qty: (name: string, doc: string, nullable = true) => mk(name, decimal128(18, 5), "DECIMAL(18,5)", doc, nullable),
   int: (name: string, doc: string, nullable = true) => mk(name, int32, "INTEGER", doc, nullable),
   big: (name: string, doc: string, nullable = true) => mk(name, int64(), "BIGINT", doc, nullable),

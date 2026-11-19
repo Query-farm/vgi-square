@@ -115,24 +115,31 @@ WHERE line_count <> (SELECT count(*) FROM square.commerce.order_lines l WHERE l.
 
 # ------------------------------------------------------------------ order lines
 
-query TTTTTITTT
+query TTTTTTTTT
 SELECT order_id, line_id, product_id, variant_id, sku, quantity, unit_price, discount_total, line_total
 FROM square.commerce.order_lines WHERE order_id IN ('ORD1USDPOS', 'ORD7USDDRAFT', 'ORD8USDAUTH') ORDER BY order_id, line_id
 ----
-ORD1USDPOS	o1-l1	ITLATTE	VARLATTE_L	LAT-L	2	5.2500	1.0500	9.4500
-ORD1USDPOS	o1-l2	ITCROISS	VARCROISS	CRO-1	1	3.7500	0.3700	3.3800
-ORD7USDDRAFT	o7-l1	NULL	NULL	NULL	1	10.0000	0.0000	10.0000
-ORD8USDAUTH	o8-l1	ITBEANS	VARBEANS_LB	BEAN-W	2	10.0000	0.0000	15.0000
-ORD8USDAUTH	o8-l2	ITMUG	VARMUG	MUG-1	1	18.0000	0.0000	18.0000
+ORD1USDPOS	o1-l1	ITLATTE	VARLATTE_L	LAT-L	2.0000	5.2500	1.0500	9.4500
+ORD1USDPOS	o1-l2	ITCROISS	VARCROISS	CRO-1	1.0000	3.7500	0.3700	3.3800
+ORD7USDDRAFT	o7-l1	NULL	NULL	NULL	1.0000	10.0000	0.0000	10.0000
+ORD8USDAUTH	o8-l1	ITBEANS	VARBEANS_LB	BEAN-W	1.5000	10.0000	0.0000	15.0000
+ORD8USDAUTH	o8-l2	ITMUG	VARMUG	MUG-1	1.0000	18.0000	0.0000	18.0000
 
-# ------------------------------------------------------------------ refunds: linked only; old (2023) refund included
+# ------------------------------------------------------------------ refunds: unlinked included (NULL order); old (2023) refund included
 
 query TTTT
 SELECT refund_id, order_id, raw_status, reason FROM square.commerce.refunds ORDER BY refund_id
 ----
 REF1USDWEB	ORD2USDWEB	COMPLETED	Damaged in transit
 REF2KWD	ORD6KWDPOP	COMPLETED	Customer request
+REF3UNLINKED	NULL	COMPLETED	Goodwill
 REF4REJECT	ORD1USDPOS	REJECTED	Duplicate
+
+# Exact quantity: quantity x unit_price equals gross sales (line_total + discount) on every line.
+query I
+SELECT count(*) FROM square.commerce.order_lines WHERE quantity * unit_price <> line_total + discount_total
+----
+0
 
 # ------------------------------------------------------------------ products
 

@@ -106,12 +106,16 @@ export function quantityToDecimal(q: unknown): bigint | null {
   return sign === "-" ? -v : v;
 }
 
-/** Round a quantity string to the nearest integer (half away from zero), for INTEGER columns. */
-export function quantityToInt(q: unknown): number | null {
+/**
+ * A Square quantity string → unscaled DECIMAL(18,4) (the commerce vocabulary's quantity type).
+ * Exact for up to four fractional digits; a fifth digit (Square allows five) is rounded half
+ * away from zero.
+ */
+export function quantityToDecimal4(q: unknown): bigint | null {
   const d = quantityToDecimal(q);
   if (d === null) return null;
   const neg = d < 0n;
   const abs = neg ? -d : d;
-  const r = (abs + 50000n) / 100000n;
-  return Number(neg ? -r : r);
+  const r = (abs + 5n) / 10n;
+  return neg ? -r : r;
 }

@@ -22,7 +22,7 @@ import {
   minorToDecimal,
   moneyToDecimal,
   quantityToDecimal,
-  quantityToInt,
+  quantityToDecimal4,
 } from "../src/square/money.ts";
 import { constraintsOf, eqValues, timeRange } from "../src/square/pushdown.ts";
 
@@ -53,9 +53,10 @@ describe("money", () => {
   test("quantities", () => {
     expect(quantityToDecimal("1.5")).toBe(150000n);
     expect(quantityToDecimal("0.00001")).toBe(1n);
-    expect(quantityToInt("1.5")).toBe(2);
-    expect(quantityToInt("2.49")).toBe(2);
-    expect(quantityToInt("abc")).toBeNull();
+    expect(quantityToDecimal4("1.5")).toBe(15000n);
+    expect(quantityToDecimal4("2.0001")).toBe(20001n);
+    expect(quantityToDecimal4("0.00005")).toBe(1n);
+    expect(quantityToDecimal4("abc")).toBeNull();
   });
 });
 
