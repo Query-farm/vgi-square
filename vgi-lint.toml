@@ -7,7 +7,7 @@
 location = "bin/vgi-square-worker"
 
 # Fail on warnings while you build. Raise this to "info" before you publish the worker.
-fail_on = "warning"
+fail_on = "info"
 
 # Waive a finding only with a kind and a reason, so the waiver can be audited:
 #   domain-exemption  permanent and legitimate for this worker
@@ -15,10 +15,16 @@ fail_on = "warning"
 #   timing            slow or flaky because of the environment, not the metadata
 #   tooling-bug       the linter is wrong; report it upstream
 ignore = [
-  # { code = "VGI146", kind = "domain-exemption", reason = "every entry point needs a key" },
+  { code = "VGI808", kind = "domain-exemption", reason = "Two kinds of hit, neither a missing FK. (1) Self-references: orders.order_id, refunds.refund_id, customers.customer_id, locations.location_id, merchants.merchant_id, products.product_id are the table's own key; the rule compares the singular column base to the plural table name, so it never recognises them (tooling-bug, reported in the handoff). (2) customer_id -> customers, product_id -> products and refunds.order_id -> orders cannot be attested ENFORCED/ALL_ROWS: Square orders keep ids of deleted customers and catalog items, and a refund's order can sit outside the orders a scan returns. Every FK that does hold is declared (order lines -> orders, location_id -> locations, merchant_id -> merchants)." },
+  { code = "VGI809", kind = "domain-exemption", reason = "store_id is the constant Square merchant id of the attachment (the commerce vocabulary has no merchants table to reference); variant_id / catalog_object_id on order lines and inventory can name deleted or non-variation catalog objects absent from products/catalog_items; reference_id is a free-text seller reference on unrelated objects. None can be attested as an enforced FK." },
 ]
 
 # Adopting the gate on a worker that already has findings? Record them once with
 #   vgi-lint lint --baseline vgi-lint-baseline --update-baseline
 # and uncomment the next line. Only new findings fail after that.
 # baseline = "vgi-lint-baseline"
+
+[options]
+# `quantity` is INTEGER in commerce.order_lines (the shared vocabulary fixes that type) and an exact
+# DECIMAL(18,5) in the Square-shaped tables, where fractional (by-weight) quantities must survive.
+type_consistency_ignore_names = ["quantity"]

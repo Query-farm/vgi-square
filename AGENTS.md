@@ -25,15 +25,20 @@ src/
   worker.ts        # entry point: serves the catalog over stdio, --unix or --http
   catalog.ts       # assembles the catalog; add new functions to FUNCTIONS
   meta.ts          # catalog/schema metadata + helpers (objectTags, column)
-  greet.ts         # scalar example (overloads, const param with choices)
-  sequence.ts      # table function example (named args, streaming state)
-  fetch_items.ts   # REST API table function (pagination, retries, secrets)
+  square/client.ts    # `square` secret, Square-Version pin, request helper (429/5xx backoff), store context
+  square/money.ts     # minor units -> exact DECIMAL(18,4) via an ISO 4217 exponent table
+  square/map.ts       # pure Square JSON -> row mappings (statuses, channel, money) for both schemas
+  square/plans.ts     # pushed filters -> Square request bodies; inventory / catalog batch lookups
+  square/table.ts     # catalog-table factory (cursor state, pushdown, NOT NULL/PK/FK constraints)
+  square/commerce.ts  # commerce.* tables (shared commerce vocabulary; do not change their columns)
+  square/native.ts    # main.* Square-shaped tables
+  square/functions.ts # minor_to_decimal / currency_exponent scalars
   cli.ts           # flag parsing: stdio / --unix / --http (PORT:<n>, /health)
   log.ts           # stderr logger
 bin/               # vgi-square-worker (what DuckDB launches) and run-recipe
-tests/             # bun unit tests (worker subprocess + mock API)
+tests/             # bun unit tests (mapping, money, pushdown helpers)
 test/sql/          # sqllogictest files run through DuckDB
-test/mock_api/     # offline mock of the REST API used by tests
+test/mock_api/     # offline mock of the Square API (fixtures: test/fixtures/square.json)
 examples/          # recipes: pushdown, caching, catalog tables, aggregates, COPY …
 ci/                # integration harness used by `make test-sql` and CI
 scripts/           # vgi_template.py (init / template-diff)

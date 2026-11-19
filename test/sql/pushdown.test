@@ -1,0 +1,235 @@
+# name: test/sql/pushdown.test
+# description: SQL filters become Square request filters; checked against the mock API's request log
+# group: [square]
+
+require vgi
+
+require-env SQUARE_WORKER
+
+require-env SQUARE_MOCK_API
+
+statement ok
+ATTACH 'square' (TYPE vgi, LOCATION '{SQUARE_WORKER}');
+
+statement ok
+CREATE SECRET square_fixture (TYPE square, ACCESS_TOKEN 'test-token', BASE_URL '{SQUARE_MOCK_API}');
+
+statement ok
+LOAD httpfs;
+
+statement ok
+LOAD json;
+
+# The most recent request the mock received for a path (k makes each URL unique, so nothing is cached).
+statement ok
+CREATE MACRO last_request(p, k) AS TABLE
+SELECT params::JSON AS j FROM read_json('{SQUARE_MOCK_API}/__requests?path=' || p || '&k=' || k,
+  format = 'newline_delimited', columns = {seq: 'BIGINT', method: 'VARCHAR', path: 'VARCHAR', params: 'VARCHAR'})
+ORDER BY seq DESC LIMIT 1;
+
+# ---- commerce.orders: created_at range + order_status -> date_time_filter + state_filter (sort matches)
+
+query T
+SELECT order_id FROM square.commerce.orders
+WHERE created_at >= TIMESTAMPTZ '2026-03-01' AND created_at < TIMESTAMPTZ '2026-06-01' AND order_status = 'completed'
+ORDER BY order_id
+----
+ORD2USDWEB
+
+query TTTT
+SELECT j->>'$.query.filter.date_time_filter.created_at.start_at', j->>'$.query.filter.date_time_filter.created_at.end_at',
+       (j->'$.query.filter.state_filter.states')::VARCHAR, j->>'$.query.sort.sort_field'
+FROM last_request('/v2/orders/search', 1)
+----
+2026-02-28T23:59:59.000Z	2026-06-01T00:00:01.000Z	["COMPLETED"]	CREATED_AT
+
+# Unfiltered scans still send every state explicitly (so DRAFT orders are included) and no time filter.
+query I
+SELECT count(*) FROM square.commerce.orders
+----
+10
+
+query TT
+SELECT (j->'$.query.filter.state_filter.states')::VARCHAR, (j->'$.query.filter.date_time_filter') IS NULL
+FROM last_request('/v2/orders/search', 2)
+----
+["OPEN","COMPLETED","CANCELED","DRAFT"]	true
+
+# updated_at range (no created_at) -> updated_at filter sorted on UPDATED_AT.
+query T
+SELECT order_id FROM square.commerce.orders WHERE updated_at >= TIMESTAMPTZ '2026-07-01'
+----
+ORD9USDWEB2
+
+query TT
+SELECT j->>'$.query.filter.date_time_filter.updated_at.start_at', j->>'$.query.sort.sort_field'
+FROM last_request('/v2/orders/search', 3)
+----
+2026-06-30T23:59:59.000Z	UPDATED_AT
+
+# An IN list of statuses, and customer_id -> customer_filter.
+query T
+SELECT order_id FROM square.commerce.orders WHERE order_status IN ('open', 'draft') AND customer_id IS NULL ORDER BY order_id
+----
+ORD4USDDASH
+ORD7USDDRAFT
+ORD8USDAUTH
+
+query T
+SELECT (j->'$.query.filter.state_filter.states')::VARCHAR FROM last_request('/v2/orders/search', 4)
+----
+["OPEN","DRAFT"]
+
+query T
+SELECT order_id FROM square.commerce.orders WHERE customer_id = 'CUST2'
+----
+ORD2USDWEB
+
+query T
+SELECT (j->'$.query.filter.customer_filter.customer_ids')::VARCHAR FROM last_request('/v2/orders/search', 5)
+----
+["CUST2"]
+
+# A status with no Square state cannot be pushed; the result is still exact (empty).
+query I
+SELECT count(*) FROM square.commerce.orders WHERE order_status = 'other'
+----
+0
+
+# ---- commerce.order_lines: order_created_at -> created_at filter
+
+query TI
+SELECT order_id, quantity FROM square.commerce.order_lines WHERE order_created_at < TIMESTAMPTZ '2024-01-01'
+ORDER BY line_id
+----
+ORD6KWDPOP	1
+ORD6KWDPOP	2
+
+query T
+SELECT j->>'$.query.filter.date_time_filter.created_at.end_at' FROM last_request('/v2/orders/search', 6)
+----
+2024-01-01T00:00:01.000Z
+
+# ---- main.orders: location_id -> location_ids (only the matching chunk is searched), source_name -> source_filter
+
+query T
+SELECT order_id FROM square.main.orders WHERE location_id = 'L9FILLER0009'
+----
+ORDAUSDFILL
+
+query T
+SELECT (j->'$.location_ids')::VARCHAR FROM last_request('/v2/orders/search', 7)
+----
+["L9FILLER0009"]
+
+query T
+SELECT order_id FROM square.main.orders WHERE source_name = 'DoorDash' AND state = 'OPEN'
+----
+ORD4USDDASH
+
+query TT
+SELECT (j->'$.query.filter.source_filter.source_names')::VARCHAR, (j->'$.query.filter.state_filter.states')::VARCHAR
+FROM last_request('/v2/orders/search', 8)
+----
+["DoorDash"]	["OPEN"]
+
+query T
+SELECT order_id FROM square.main.orders WHERE closed_at >= TIMESTAMPTZ '2026-06-30' ORDER BY order_id
+----
+ORD9USDWEB2
+
+query TT
+SELECT j->>'$.query.filter.date_time_filter.closed_at.start_at', j->>'$.query.sort.sort_field' FROM last_request('/v2/orders/search', 9)
+----
+2026-06-29T23:59:59.000Z	CLOSED_AT
+
+# ---- refunds: begin_time always sent (Square defaults it to a year ago); created_at + status pushed
+
+query I
+SELECT count(*) FROM square.commerce.refunds
+----
+3
+
+query TT
+SELECT j->>'$.begin_time', j->>'$.sort_order' FROM last_request('/v2/refunds', 1)
+----
+2009-01-01T00:00:00.000Z	ASC
+
+query T
+SELECT refund_id FROM square.commerce.refunds WHERE created_at >= TIMESTAMPTZ '2026-01-01' AND raw_status = 'COMPLETED'
+----
+REF1USDWEB
+
+query TT
+SELECT j->>'$.begin_time', j->>'$.status' FROM last_request('/v2/refunds', 2)
+----
+2025-12-31T23:59:59.000Z	COMPLETED
+
+query T
+SELECT refund_id FROM square.main.refunds WHERE updated_at < TIMESTAMPTZ '2024-01-01' AND location_id = 'L3KUWAIT0003'
+----
+REF2KWD
+
+query TT
+SELECT j->>'$.updated_at_end_time', j->>'$.location_id' FROM last_request('/v2/refunds', 3)
+----
+2024-01-01T00:00:01.000Z	L3KUWAIT0003
+
+# ---- catalog: updated_at lower bound -> begin_time
+
+query T
+SELECT variant_id FROM square.commerce.products WHERE updated_at >= TIMESTAMPTZ '2026-01-01' ORDER BY variant_id
+----
+VARBEANS_KG
+VARBEANS_LB
+VARLATTE_L
+VARLATTE_S
+VARMATCHA
+
+query T
+SELECT j->>'$.begin_time' FROM last_request('/v2/catalog/search', 1)
+----
+2025-12-31T23:59:59.000Z
+
+# ---- inventory counts: state / location / calculated_at pushed
+
+query TT
+SELECT catalog_object_id, quantity FROM square.main.inventory_counts
+WHERE state = 'IN_STOCK' AND location_id = 'L2TOKYO00002' AND calculated_at >= TIMESTAMPTZ '2026-01-01' ORDER BY ALL
+----
+VARLATTE_L	3.00000
+VARMATCHA	20.00000
+
+query TTT
+SELECT (j->'$.states')::VARCHAR, (j->'$.location_ids')::VARCHAR, j->>'$.updated_after'
+FROM last_request('/v2/inventory/counts/batch-retrieve', 1)
+----
+["IN_STOCK"]	["L2TOKYO00002"]	2025-12-31T23:59:59.000Z
+
+# ---- customers: created_at range -> SearchCustomers filter
+
+query T
+SELECT customer_id FROM square.commerce.customers WHERE created_at >= TIMESTAMPTZ '2026-01-01' ORDER BY customer_id
+----
+CUST2
+CUST3
+
+query TT
+SELECT j->>'$.query.filter.created_at.start_at', j->>'$.query.sort.field' FROM last_request('/v2/customers/search', 1)
+----
+2025-12-31T23:59:59.000Z	CREATED_AT
+
+# ---- predicates under OR are not pushed but stay exact
+
+query T
+SELECT order_id FROM square.commerce.orders WHERE order_status = 'draft' OR currency = 'JPY' ORDER BY order_id
+----
+ORD5JPYPOS
+ORD7USDDRAFT
+
+# ---- product_id / sku trigger one catalog lookup only when selected
+
+query I
+SELECT count(*) FROM square.commerce.order_lines WHERE sku = 'LAT-L'
+----
+2

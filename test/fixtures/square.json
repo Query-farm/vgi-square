@@ -1,0 +1,1815 @@
+{
+ "merchant": {
+  "id": "MLX3SQMERCH01",
+  "business_name": "Bean There",
+  "country": "US",
+  "language_code": "en-US",
+  "currency": "USD",
+  "status": "ACTIVE",
+  "main_location_id": "L1MAINST0001",
+  "created_at": "2021-05-20T12:00:00.000Z"
+ },
+ "locations": [
+  {
+   "id": "L1MAINST0001",
+   "name": "Main St Cafe",
+   "type": "PHYSICAL",
+   "status": "ACTIVE",
+   "currency": "USD",
+   "country": "US",
+   "timezone": "America/New_York",
+   "mcc": "5814",
+   "address": {
+    "address_line_1": "1 Main St",
+    "locality": "Springfield",
+    "administrative_district_level_1": "IL",
+    "postal_code": "62701",
+    "country": "US"
+   },
+   "created_at": "2022-01-10T09:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L2TOKYO00002",
+   "name": "Tokyo Kiosk",
+   "type": "PHYSICAL",
+   "status": "ACTIVE",
+   "currency": "JPY",
+   "country": "JP",
+   "timezone": "Asia/Tokyo",
+   "mcc": "5814",
+   "address": {
+    "locality": "Shibuya",
+    "administrative_district_level_1": "Tokyo",
+    "country": "JP"
+   },
+   "created_at": "2023-03-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L3KUWAIT0003",
+   "name": "Kuwait Pop-up",
+   "type": "MOBILE",
+   "status": "ACTIVE",
+   "currency": "KWD",
+   "country": "KW",
+   "timezone": "Asia/Kuwait",
+   "mcc": "5499",
+   "address": {
+    "locality": "Kuwait City",
+    "country": "KW"
+   },
+   "created_at": "2023-05-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L9FILLER0001",
+   "name": "Closed Store 1",
+   "type": "PHYSICAL",
+   "status": "INACTIVE",
+   "currency": "USD",
+   "country": "US",
+   "timezone": "America/Chicago",
+   "created_at": "2021-06-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L9FILLER0002",
+   "name": "Closed Store 2",
+   "type": "PHYSICAL",
+   "status": "INACTIVE",
+   "currency": "USD",
+   "country": "US",
+   "timezone": "America/Chicago",
+   "created_at": "2021-06-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L9FILLER0003",
+   "name": "Closed Store 3",
+   "type": "PHYSICAL",
+   "status": "INACTIVE",
+   "currency": "USD",
+   "country": "US",
+   "timezone": "America/Chicago",
+   "created_at": "2021-06-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L9FILLER0004",
+   "name": "Closed Store 4",
+   "type": "PHYSICAL",
+   "status": "INACTIVE",
+   "currency": "USD",
+   "country": "US",
+   "timezone": "America/Chicago",
+   "created_at": "2021-06-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L9FILLER0005",
+   "name": "Closed Store 5",
+   "type": "PHYSICAL",
+   "status": "INACTIVE",
+   "currency": "USD",
+   "country": "US",
+   "timezone": "America/Chicago",
+   "created_at": "2021-06-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L9FILLER0006",
+   "name": "Closed Store 6",
+   "type": "PHYSICAL",
+   "status": "INACTIVE",
+   "currency": "USD",
+   "country": "US",
+   "timezone": "America/Chicago",
+   "created_at": "2021-06-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L9FILLER0007",
+   "name": "Closed Store 7",
+   "type": "PHYSICAL",
+   "status": "INACTIVE",
+   "currency": "USD",
+   "country": "US",
+   "timezone": "America/Chicago",
+   "created_at": "2021-06-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L9FILLER0008",
+   "name": "Closed Store 8",
+   "type": "PHYSICAL",
+   "status": "INACTIVE",
+   "currency": "USD",
+   "country": "US",
+   "timezone": "America/Chicago",
+   "created_at": "2021-06-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  },
+  {
+   "id": "L9FILLER0009",
+   "name": "Closed Store 9",
+   "type": "PHYSICAL",
+   "status": "INACTIVE",
+   "currency": "USD",
+   "country": "US",
+   "timezone": "America/Chicago",
+   "created_at": "2021-06-01T00:00:00.000Z",
+   "merchant_id": "MLX3SQMERCH01",
+   "business_name": "Bean There"
+  }
+ ],
+ "orders": [
+  {
+   "id": "ORD1USDPOS",
+   "location_id": "L1MAINST0001",
+   "state": "COMPLETED",
+   "version": 3,
+   "created_at": "2026-02-03T15:04:05.123Z",
+   "updated_at": "2026-02-03T16:04:05.123Z",
+   "line_items": [
+    {
+     "uid": "o1-l1",
+     "name": "Latte",
+     "quantity": "2",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 450,
+      "currency": "USD"
+     },
+     "variation_total_price_money": {
+      "amount": 900,
+      "currency": "USD"
+     },
+     "gross_sales_money": {
+      "amount": 1050,
+      "currency": "USD"
+     },
+     "total_discount_money": {
+      "amount": 105,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 80,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 1025,
+      "currency": "USD"
+     },
+     "catalog_object_id": "VARLATTE_L",
+     "catalog_version": 1700000000000,
+     "variation_name": "Large",
+     "modifiers": [
+      {
+       "uid": "o1-l1-m0",
+       "name": "Oat milk",
+       "quantity": "1",
+       "base_price_money": {
+        "amount": 75,
+        "currency": "USD"
+       },
+       "total_price_money": {
+        "amount": 150,
+        "currency": "USD"
+       }
+      }
+     ]
+    },
+    {
+     "uid": "o1-l2",
+     "name": "Croissant",
+     "quantity": "1",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 375,
+      "currency": "USD"
+     },
+     "variation_total_price_money": {
+      "amount": 375,
+      "currency": "USD"
+     },
+     "gross_sales_money": {
+      "amount": 375,
+      "currency": "USD"
+     },
+     "total_discount_money": {
+      "amount": 37,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 29,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 367,
+      "currency": "USD"
+     },
+     "catalog_object_id": "VARCROISS",
+     "catalog_version": 1700000000000,
+     "variation_name": "Regular"
+    }
+   ],
+   "total_money": {
+    "amount": 1592,
+    "currency": "USD"
+   },
+   "total_tax_money": {
+    "amount": 109,
+    "currency": "USD"
+   },
+   "total_discount_money": {
+    "amount": 142,
+    "currency": "USD"
+   },
+   "total_tip_money": {
+    "amount": 200,
+    "currency": "USD"
+   },
+   "total_service_charge_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "net_amount_due_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "source": {
+    "name": "Square Point of Sale"
+   },
+   "customer_id": "CUST1",
+   "closed_at": "2026-02-03T15:34:05.123Z",
+   "tenders": [
+    {
+     "id": "ORD1USDPOS-T0",
+     "location_id": "L1MAINST0001",
+     "type": "CARD",
+     "amount_money": {
+      "amount": 1592,
+      "currency": "USD"
+     },
+     "created_at": "2026-02-03T15:04:05.123Z",
+     "payment_id": "PAY-ORD1USDPOS",
+     "card_details": {
+      "status": "CAPTURED",
+      "entry_method": "EMV",
+      "card": {
+       "card_brand": "VISA",
+       "last_4": "1111"
+      }
+     }
+    }
+   ],
+   "refunds": [
+    {
+     "id": "REF4REJECT",
+     "location_id": "L1MAINST0001",
+     "tender_id": "ORD1USDPOS-T0",
+     "amount_money": {
+      "amount": 200,
+      "currency": "USD"
+     },
+     "reason": "Duplicate",
+     "status": "REJECTED",
+     "transaction_id": "ORD1USDPOS",
+     "created_at": "2026-02-04T15:04:05.123Z"
+    }
+   ]
+  },
+  {
+   "id": "ORD2USDWEB",
+   "location_id": "L1MAINST0001",
+   "state": "COMPLETED",
+   "version": 3,
+   "created_at": "2026-03-10T18:00:00.000Z",
+   "updated_at": "2026-03-10T19:00:00.000Z",
+   "line_items": [
+    {
+     "uid": "o2-l1",
+     "name": "Coffee Beans",
+     "quantity": "1",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 2400,
+      "currency": "USD"
+     },
+     "variation_total_price_money": {
+      "amount": 2400,
+      "currency": "USD"
+     },
+     "gross_sales_money": {
+      "amount": 2400,
+      "currency": "USD"
+     },
+     "total_discount_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 2400,
+      "currency": "USD"
+     },
+     "catalog_object_id": "VARBEANS_KG",
+     "catalog_version": 1700000000000,
+     "variation_name": "1 kg"
+    }
+   ],
+   "total_money": {
+    "amount": 2999,
+    "currency": "USD"
+   },
+   "total_tax_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_discount_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_tip_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_service_charge_money": {
+    "amount": 599,
+    "currency": "USD"
+   },
+   "net_amount_due_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "source": {
+    "name": "Square Online"
+   },
+   "customer_id": "CUST2",
+   "reference_id": "1002",
+   "closed_at": "2026-03-10T18:30:00.000Z",
+   "service_charges": [
+    {
+     "uid": "ORD2USDWEB-sc0",
+     "name": "Shipping",
+     "type": "CUSTOM",
+     "amount_money": {
+      "amount": 599,
+      "currency": "USD"
+     },
+     "applied_money": {
+      "amount": 599,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 599,
+      "currency": "USD"
+     },
+     "calculation_phase": "SUBTOTAL_PHASE"
+    }
+   ],
+   "tenders": [
+    {
+     "id": "ORD2USDWEB-T0",
+     "location_id": "L1MAINST0001",
+     "type": "CARD",
+     "amount_money": {
+      "amount": 2999,
+      "currency": "USD"
+     },
+     "created_at": "2026-03-10T18:00:00.000Z",
+     "payment_id": "PAY-ORD2USDWEB",
+     "card_details": {
+      "status": "CAPTURED",
+      "entry_method": "EMV",
+      "card": {
+       "card_brand": "VISA",
+       "last_4": "1111"
+      }
+     }
+    }
+   ],
+   "refunds": [
+    {
+     "id": "REF1USDWEB",
+     "location_id": "L1MAINST0001",
+     "tender_id": "ORD2USDWEB-T0",
+     "amount_money": {
+      "amount": 500,
+      "currency": "USD"
+     },
+     "reason": "Damaged in transit",
+     "status": "APPROVED",
+     "transaction_id": "ORD2USDWEB",
+     "created_at": "2026-03-11T18:00:00.000Z"
+    }
+   ],
+   "fulfillments": [
+    {
+     "uid": "o2-f1",
+     "type": "SHIPMENT",
+     "state": "COMPLETED",
+     "shipment_details": {
+      "recipient": {
+       "display_name": "Pat Doe",
+       "address": {
+        "address_line_1": "9 Elm Rd",
+        "locality": "Toronto",
+        "country": "CA"
+       },
+       "email_address": "pat@example.com"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ORD3USDCXL",
+   "location_id": "L1MAINST0001",
+   "state": "CANCELED",
+   "version": 3,
+   "created_at": "2026-04-01T11:00:00.000Z",
+   "updated_at": "2026-04-01T12:00:00.000Z",
+   "line_items": [
+    {
+     "uid": "o3-l1",
+     "name": "Croissant",
+     "quantity": "1",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 375,
+      "currency": "USD"
+     },
+     "variation_total_price_money": {
+      "amount": 375,
+      "currency": "USD"
+     },
+     "gross_sales_money": {
+      "amount": 375,
+      "currency": "USD"
+     },
+     "total_discount_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 375,
+      "currency": "USD"
+     },
+     "catalog_object_id": "VARCROISS",
+     "catalog_version": 1700000000000,
+     "variation_name": "Regular"
+    }
+   ],
+   "total_money": {
+    "amount": 375,
+    "currency": "USD"
+   },
+   "total_tax_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_discount_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_tip_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_service_charge_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "net_amount_due_money": {
+    "amount": 375,
+    "currency": "USD"
+   },
+   "source": {
+    "name": "Square Point of Sale"
+   },
+   "closed_at": "2026-04-01T12:00:00.000Z"
+  },
+  {
+   "id": "ORD4USDDASH",
+   "location_id": "L1MAINST0001",
+   "state": "OPEN",
+   "version": 3,
+   "created_at": "2026-05-05T12:30:00.000Z",
+   "updated_at": "2026-05-05T13:30:00.000Z",
+   "line_items": [
+    {
+     "uid": "o4-l1",
+     "name": "Latte",
+     "quantity": "1",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 400,
+      "currency": "USD"
+     },
+     "variation_total_price_money": {
+      "amount": 400,
+      "currency": "USD"
+     },
+     "gross_sales_money": {
+      "amount": 400,
+      "currency": "USD"
+     },
+     "total_discount_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 34,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 434,
+      "currency": "USD"
+     },
+     "catalog_object_id": "VARLATTE_S",
+     "catalog_version": 1700000000000,
+     "variation_name": "Small"
+    }
+   ],
+   "total_money": {
+    "amount": 434,
+    "currency": "USD"
+   },
+   "total_tax_money": {
+    "amount": 34,
+    "currency": "USD"
+   },
+   "total_discount_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_tip_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_service_charge_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "net_amount_due_money": {
+    "amount": 434,
+    "currency": "USD"
+   },
+   "source": {
+    "name": "DoorDash"
+   },
+   "fulfillments": [
+    {
+     "uid": "o4-f1",
+     "type": "PICKUP",
+     "state": "PROPOSED",
+     "pickup_details": {
+      "recipient": {
+       "display_name": "Sam Eater",
+       "email_address": "eat@example.com"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ORD5JPYPOS",
+   "location_id": "L2TOKYO00002",
+   "state": "COMPLETED",
+   "version": 3,
+   "created_at": "2026-01-20T03:00:00.000Z",
+   "updated_at": "2026-01-20T04:00:00.000Z",
+   "line_items": [
+    {
+     "uid": "o5-l1",
+     "name": "Matcha",
+     "quantity": "3",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 1200,
+      "currency": "JPY"
+     },
+     "variation_total_price_money": {
+      "amount": 3600,
+      "currency": "JPY"
+     },
+     "gross_sales_money": {
+      "amount": 3600,
+      "currency": "JPY"
+     },
+     "total_discount_money": {
+      "amount": 0,
+      "currency": "JPY"
+     },
+     "total_tax_money": {
+      "amount": 360,
+      "currency": "JPY"
+     },
+     "total_money": {
+      "amount": 3960,
+      "currency": "JPY"
+     },
+     "catalog_object_id": "VARMATCHA",
+     "catalog_version": 1700000000000,
+     "variation_name": "Regular"
+    }
+   ],
+   "total_money": {
+    "amount": 3960,
+    "currency": "JPY"
+   },
+   "total_tax_money": {
+    "amount": 360,
+    "currency": "JPY"
+   },
+   "total_discount_money": {
+    "amount": 0,
+    "currency": "JPY"
+   },
+   "total_tip_money": {
+    "amount": 0,
+    "currency": "JPY"
+   },
+   "total_service_charge_money": {
+    "amount": 0,
+    "currency": "JPY"
+   },
+   "net_amount_due_money": {
+    "amount": 0,
+    "currency": "JPY"
+   },
+   "source": {
+    "name": "Square Point of Sale"
+   },
+   "closed_at": "2026-01-20T03:30:00.000Z",
+   "tenders": [
+    {
+     "id": "ORD5JPYPOS-T0",
+     "location_id": "L2TOKYO00002",
+     "type": "CASH",
+     "amount_money": {
+      "amount": 3960,
+      "currency": "JPY"
+     },
+     "created_at": "2026-01-20T03:00:00.000Z",
+     "payment_id": "PAY-ORD5JPYPOS"
+    }
+   ]
+  },
+  {
+   "id": "ORD6KWDPOP",
+   "location_id": "L3KUWAIT0003",
+   "state": "COMPLETED",
+   "version": 3,
+   "created_at": "2023-06-15T10:00:00.000Z",
+   "updated_at": "2023-06-15T11:00:00.000Z",
+   "line_items": [
+    {
+     "uid": "o6-l1",
+     "name": "Dates Box",
+     "quantity": "1",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 1250,
+      "currency": "KWD"
+     },
+     "variation_total_price_money": {
+      "amount": 1250,
+      "currency": "KWD"
+     },
+     "gross_sales_money": {
+      "amount": 1250,
+      "currency": "KWD"
+     },
+     "total_discount_money": {
+      "amount": 0,
+      "currency": "KWD"
+     },
+     "total_tax_money": {
+      "amount": 0,
+      "currency": "KWD"
+     },
+     "total_money": {
+      "amount": 1250,
+      "currency": "KWD"
+     },
+     "catalog_object_id": "VARDATES",
+     "catalog_version": 1700000000000,
+     "variation_name": "Box"
+    },
+    {
+     "uid": "o6-l2",
+     "name": "Qahwa",
+     "quantity": "2",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 375,
+      "currency": "KWD"
+     },
+     "variation_total_price_money": {
+      "amount": 750,
+      "currency": "KWD"
+     },
+     "gross_sales_money": {
+      "amount": 750,
+      "currency": "KWD"
+     },
+     "total_discount_money": {
+      "amount": 0,
+      "currency": "KWD"
+     },
+     "total_tax_money": {
+      "amount": 0,
+      "currency": "KWD"
+     },
+     "total_money": {
+      "amount": 750,
+      "currency": "KWD"
+     },
+     "catalog_object_id": "VARQAHWA",
+     "catalog_version": 1700000000000,
+     "variation_name": "Cup"
+    }
+   ],
+   "total_money": {
+    "amount": 2000,
+    "currency": "KWD"
+   },
+   "total_tax_money": {
+    "amount": 0,
+    "currency": "KWD"
+   },
+   "total_discount_money": {
+    "amount": 0,
+    "currency": "KWD"
+   },
+   "total_tip_money": {
+    "amount": 0,
+    "currency": "KWD"
+   },
+   "total_service_charge_money": {
+    "amount": 0,
+    "currency": "KWD"
+   },
+   "net_amount_due_money": {
+    "amount": 0,
+    "currency": "KWD"
+   },
+   "closed_at": "2023-06-15T10:30:00.000Z",
+   "tenders": [
+    {
+     "id": "ORD6KWDPOP-T0",
+     "location_id": "L3KUWAIT0003",
+     "type": "CARD",
+     "amount_money": {
+      "amount": 2000,
+      "currency": "KWD"
+     },
+     "created_at": "2023-06-15T10:00:00.000Z",
+     "payment_id": "PAY-ORD6KWDPOP",
+     "card_details": {
+      "status": "CAPTURED",
+      "entry_method": "EMV",
+      "card": {
+       "card_brand": "VISA",
+       "last_4": "1111"
+      }
+     }
+    }
+   ],
+   "refunds": [
+    {
+     "id": "REF2KWD",
+     "location_id": "L3KUWAIT0003",
+     "tender_id": "ORD6KWDPOP-T0",
+     "amount_money": {
+      "amount": 2000,
+      "currency": "KWD"
+     },
+     "reason": "Customer request",
+     "status": "APPROVED",
+     "transaction_id": "ORD6KWDPOP",
+     "created_at": "2023-06-16T10:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "id": "ORD7USDDRAFT",
+   "location_id": "L1MAINST0001",
+   "state": "DRAFT",
+   "version": 3,
+   "created_at": "2026-06-01T09:00:00.000Z",
+   "updated_at": "2026-06-01T10:00:00.000Z",
+   "line_items": [
+    {
+     "uid": "o7-l1",
+     "name": "Catering deposit",
+     "quantity": "1",
+     "item_type": "CUSTOM_AMOUNT",
+     "base_price_money": {
+      "amount": 1000,
+      "currency": "USD"
+     },
+     "variation_total_price_money": {
+      "amount": 1000,
+      "currency": "USD"
+     },
+     "gross_sales_money": {
+      "amount": 1000,
+      "currency": "USD"
+     },
+     "total_discount_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 1000,
+      "currency": "USD"
+     }
+    }
+   ],
+   "total_money": {
+    "amount": 1000,
+    "currency": "USD"
+   },
+   "total_tax_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_discount_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_tip_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_service_charge_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "net_amount_due_money": {
+    "amount": 1000,
+    "currency": "USD"
+   },
+   "source": {
+    "name": "Acme Integration"
+   }
+  },
+  {
+   "id": "ORD8USDAUTH",
+   "location_id": "L1MAINST0001",
+   "state": "OPEN",
+   "version": 3,
+   "created_at": "2026-06-15T16:00:00.000Z",
+   "updated_at": "2026-06-15T17:00:00.000Z",
+   "line_items": [
+    {
+     "uid": "o8-l1",
+     "name": "Coffee Beans",
+     "quantity": "1.5",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 1000,
+      "currency": "USD"
+     },
+     "variation_total_price_money": {
+      "amount": 1500,
+      "currency": "USD"
+     },
+     "gross_sales_money": {
+      "amount": 1500,
+      "currency": "USD"
+     },
+     "total_discount_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 1500,
+      "currency": "USD"
+     },
+     "catalog_object_id": "VARBEANS_LB",
+     "catalog_version": 1700000000000,
+     "variation_name": "By weight"
+    },
+    {
+     "uid": "o8-l2",
+     "name": "Mug",
+     "quantity": "1",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 1800,
+      "currency": "USD"
+     },
+     "variation_total_price_money": {
+      "amount": 1800,
+      "currency": "USD"
+     },
+     "gross_sales_money": {
+      "amount": 1800,
+      "currency": "USD"
+     },
+     "total_discount_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 1800,
+      "currency": "USD"
+     },
+     "catalog_object_id": "VARMUG",
+     "catalog_version": 1700000000000,
+     "variation_name": "Regular"
+    }
+   ],
+   "total_money": {
+    "amount": 3300,
+    "currency": "USD"
+   },
+   "total_tax_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_discount_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_tip_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_service_charge_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "net_amount_due_money": {
+    "amount": 3300,
+    "currency": "USD"
+   },
+   "source": {
+    "name": "Square Online"
+   },
+   "tenders": [
+    {
+     "id": "ORD8USDAUTH-T0",
+     "location_id": "L1MAINST0001",
+     "type": "CARD",
+     "amount_money": {
+      "amount": 3300,
+      "currency": "USD"
+     },
+     "created_at": "2026-06-15T16:00:00.000Z",
+     "payment_id": "PAY-ORD8USDAUTH",
+     "card_details": {
+      "status": "AUTHORIZED",
+      "entry_method": "EMV",
+      "card": {
+       "card_brand": "VISA",
+       "last_4": "1111"
+      }
+     }
+    }
+   ],
+   "fulfillments": [
+    {
+     "uid": "o8-f1",
+     "type": "SHIPMENT",
+     "state": "COMPLETED",
+     "shipment_details": {
+      "recipient": {
+       "display_name": "Pat Doe",
+       "address": {
+        "address_line_1": "9 Elm Rd",
+        "locality": "Toronto",
+        "country": "US"
+       }
+      }
+     }
+    },
+    {
+     "uid": "o8-f2",
+     "type": "SHIPMENT",
+     "state": "PROPOSED",
+     "shipment_details": {
+      "recipient": {
+       "display_name": "Pat Doe",
+       "address": {
+        "address_line_1": "9 Elm Rd",
+        "locality": "Toronto",
+        "country": "US"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ORD9USDWEB2",
+   "location_id": "L1MAINST0001",
+   "state": "COMPLETED",
+   "version": 3,
+   "created_at": "2026-06-30T20:00:00.000Z",
+   "updated_at": "2026-07-01T08:00:00.000Z",
+   "line_items": [
+    {
+     "uid": "o9-l1",
+     "name": "Latte",
+     "quantity": "1",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 450,
+      "currency": "USD"
+     },
+     "variation_total_price_money": {
+      "amount": 450,
+      "currency": "USD"
+     },
+     "gross_sales_money": {
+      "amount": 450,
+      "currency": "USD"
+     },
+     "total_discount_money": {
+      "amount": 45,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 34,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 439,
+      "currency": "USD"
+     },
+     "catalog_object_id": "VARLATTE_L",
+     "catalog_version": 1700000000000,
+     "variation_name": "Large"
+    }
+   ],
+   "total_money": {
+    "amount": 439,
+    "currency": "USD"
+   },
+   "total_tax_money": {
+    "amount": 34,
+    "currency": "USD"
+   },
+   "total_discount_money": {
+    "amount": 45,
+    "currency": "USD"
+   },
+   "total_tip_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_service_charge_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "net_amount_due_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "source": {
+    "name": "Square Online"
+   },
+   "closed_at": "2026-06-30T20:30:00.000Z",
+   "tenders": [
+    {
+     "id": "ORD9USDWEB2-T0",
+     "location_id": "L1MAINST0001",
+     "type": "SQUARE_GIFT_CARD",
+     "amount_money": {
+      "amount": 439,
+      "currency": "USD"
+     },
+     "created_at": "2026-06-30T20:00:00.000Z",
+     "payment_id": "PAY-ORD9USDWEB2"
+    }
+   ],
+   "fulfillments": [
+    {
+     "uid": "o9-f1",
+     "type": "DELIVERY",
+     "state": "COMPLETED",
+     "delivery_details": {
+      "recipient": {
+       "display_name": "Pat Doe",
+       "address": {
+        "address_line_1": "9 Elm Rd",
+        "locality": "Toronto",
+        "country": "US"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ORDAUSDFILL",
+   "location_id": "L9FILLER0009",
+   "state": "COMPLETED",
+   "version": 3,
+   "created_at": "2026-02-14T10:00:00.000Z",
+   "updated_at": "2026-02-14T11:00:00.000Z",
+   "line_items": [
+    {
+     "uid": "oa-l1",
+     "name": "Croissant",
+     "quantity": "4",
+     "item_type": "ITEM",
+     "base_price_money": {
+      "amount": 375,
+      "currency": "USD"
+     },
+     "variation_total_price_money": {
+      "amount": 1500,
+      "currency": "USD"
+     },
+     "gross_sales_money": {
+      "amount": 1500,
+      "currency": "USD"
+     },
+     "total_discount_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_tax_money": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "total_money": {
+      "amount": 1500,
+      "currency": "USD"
+     },
+     "catalog_object_id": "VARCROISS",
+     "catalog_version": 1700000000000,
+     "variation_name": "Regular"
+    }
+   ],
+   "total_money": {
+    "amount": 1500,
+    "currency": "USD"
+   },
+   "total_tax_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_discount_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_tip_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "total_service_charge_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "net_amount_due_money": {
+    "amount": 0,
+    "currency": "USD"
+   },
+   "source": {
+    "name": "Square Point of Sale"
+   },
+   "closed_at": "2026-02-14T10:30:00.000Z",
+   "tenders": [
+    {
+     "id": "ORDAUSDFILL-T0",
+     "location_id": "L9FILLER0009",
+     "type": "CASH",
+     "amount_money": {
+      "amount": 1500,
+      "currency": "USD"
+     },
+     "created_at": "2026-02-14T10:00:00.000Z",
+     "payment_id": "PAY-ORDAUSDFILL"
+    }
+   ]
+  }
+ ],
+ "refunds": [
+  {
+   "id": "REF1USDWEB",
+   "status": "COMPLETED",
+   "location_id": "L1MAINST0001",
+   "amount_money": {
+    "amount": 500,
+    "currency": "USD"
+   },
+   "payment_id": "PAY-ORD2USDWEB",
+   "order_id": "ORD2USDWEB",
+   "reason": "Damaged in transit",
+   "destination_type": "CARD",
+   "processing_fee": [
+    {
+     "effective_at": "2026-03-12T10:00:00.000Z",
+     "type": "INITIAL",
+     "amount_money": {
+      "amount": -15,
+      "currency": "USD"
+     }
+    }
+   ],
+   "created_at": "2026-03-12T10:00:00.000Z",
+   "updated_at": "2026-03-12T10:05:00.000Z"
+  },
+  {
+   "id": "REF2KWD",
+   "status": "COMPLETED",
+   "location_id": "L3KUWAIT0003",
+   "amount_money": {
+    "amount": 2000,
+    "currency": "KWD"
+   },
+   "payment_id": "PAY-ORD6KWDPOP",
+   "order_id": "ORD6KWDPOP",
+   "reason": "Customer request",
+   "destination_type": "CARD",
+   "created_at": "2023-07-01T08:00:00.000Z",
+   "updated_at": "2023-07-01T08:01:00.000Z"
+  },
+  {
+   "id": "REF3UNLINKED",
+   "status": "COMPLETED",
+   "location_id": "L1MAINST0001",
+   "amount_money": {
+    "amount": 1500,
+    "currency": "USD"
+   },
+   "unlinked": true,
+   "destination_type": "CASH",
+   "reason": "Goodwill",
+   "created_at": "2026-04-20T14:00:00.000Z",
+   "updated_at": "2026-04-20T14:00:00.000Z"
+  },
+  {
+   "id": "REF4REJECT",
+   "status": "REJECTED",
+   "location_id": "L1MAINST0001",
+   "amount_money": {
+    "amount": 200,
+    "currency": "USD"
+   },
+   "payment_id": "PAY-ORD1USDPOS",
+   "order_id": "ORD1USDPOS",
+   "reason": "Duplicate",
+   "destination_type": "CARD",
+   "created_at": "2026-02-04T15:04:05.000Z",
+   "updated_at": "2026-02-04T16:00:00.000Z"
+  }
+ ],
+ "catalog": [
+  {
+   "type": "ITEM",
+   "id": "ITLATTE",
+   "version": 1700000000000,
+   "is_deleted": false,
+   "present_at_all_locations": true,
+   "created_at": "2024-01-05T10:00:00.000Z",
+   "updated_at": "2026-01-05T10:00:00.000Z",
+   "item_data": {
+    "name": "Latte",
+    "product_type": "REGULAR",
+    "variations": [
+     {
+      "type": "ITEM_VARIATION",
+      "id": "VARLATTE_S",
+      "version": 1700000000000,
+      "is_deleted": false,
+      "present_at_all_locations": true,
+      "item_variation_data": {
+       "item_id": "ITLATTE",
+       "name": "Small",
+       "sku": "LAT-S",
+       "ordinal": 1,
+       "pricing_type": "FIXED_PRICING",
+       "track_inventory": true,
+       "sellable": true,
+       "stockable": true,
+       "price_money": {
+        "amount": 400,
+        "currency": "USD"
+       }
+      },
+      "created_at": "2024-01-05T10:00:00.000Z",
+      "updated_at": "2026-01-05T10:00:00.000Z"
+     },
+     {
+      "type": "ITEM_VARIATION",
+      "id": "VARLATTE_L",
+      "version": 1700000000000,
+      "is_deleted": false,
+      "present_at_all_locations": true,
+      "item_variation_data": {
+       "item_id": "ITLATTE",
+       "name": "Large",
+       "sku": "LAT-L",
+       "ordinal": 1,
+       "pricing_type": "FIXED_PRICING",
+       "track_inventory": true,
+       "sellable": true,
+       "stockable": true,
+       "price_money": {
+        "amount": 450,
+        "currency": "USD"
+       }
+      },
+      "created_at": "2024-01-05T10:00:00.000Z",
+      "updated_at": "2026-01-05T10:00:00.000Z"
+     }
+    ],
+    "is_archived": false,
+    "categories": [
+     {
+      "id": "CATDRINKS",
+      "ordinal": 0
+     }
+    ]
+   }
+  },
+  {
+   "type": "ITEM",
+   "id": "ITCROISS",
+   "version": 1700000000000,
+   "is_deleted": false,
+   "present_at_all_locations": true,
+   "created_at": "2024-01-05T10:00:00.000Z",
+   "updated_at": "2025-11-01T10:00:00.000Z",
+   "item_data": {
+    "name": "Croissant",
+    "product_type": "REGULAR",
+    "variations": [
+     {
+      "type": "ITEM_VARIATION",
+      "id": "VARCROISS",
+      "version": 1700000000000,
+      "is_deleted": false,
+      "present_at_all_locations": true,
+      "item_variation_data": {
+       "item_id": "ITCROISS",
+       "name": "Regular",
+       "sku": "CRO-1",
+       "ordinal": 1,
+       "pricing_type": "FIXED_PRICING",
+       "track_inventory": false,
+       "sellable": true,
+       "stockable": true,
+       "price_money": {
+        "amount": 375,
+        "currency": "USD"
+       }
+      },
+      "created_at": "2024-01-05T10:00:00.000Z",
+      "updated_at": "2025-11-01T10:00:00.000Z"
+     }
+    ],
+    "is_archived": false,
+    "categories": [
+     {
+      "id": "CATFOOD",
+      "ordinal": 0
+     }
+    ]
+   }
+  },
+  {
+   "type": "ITEM",
+   "id": "ITBEANS",
+   "version": 1700000000000,
+   "is_deleted": false,
+   "present_at_all_locations": true,
+   "created_at": "2024-02-01T10:00:00.000Z",
+   "updated_at": "2026-02-01T10:00:00.000Z",
+   "item_data": {
+    "name": "Coffee Beans",
+    "product_type": "REGULAR",
+    "variations": [
+     {
+      "type": "ITEM_VARIATION",
+      "id": "VARBEANS_KG",
+      "version": 1700000000000,
+      "is_deleted": false,
+      "present_at_all_locations": true,
+      "item_variation_data": {
+       "item_id": "ITBEANS",
+       "name": "1 kg",
+       "sku": "BEAN-1KG",
+       "ordinal": 1,
+       "pricing_type": "FIXED_PRICING",
+       "track_inventory": true,
+       "sellable": true,
+       "stockable": true,
+       "price_money": {
+        "amount": 2400,
+        "currency": "USD"
+       }
+      },
+      "created_at": "2024-02-01T10:00:00.000Z",
+      "updated_at": "2026-02-01T10:00:00.000Z"
+     },
+     {
+      "type": "ITEM_VARIATION",
+      "id": "VARBEANS_LB",
+      "version": 1700000000000,
+      "is_deleted": false,
+      "present_at_all_locations": true,
+      "item_variation_data": {
+       "item_id": "ITBEANS",
+       "name": "By weight",
+       "sku": "BEAN-W",
+       "ordinal": 1,
+       "pricing_type": "VARIABLE_PRICING",
+       "track_inventory": true,
+       "sellable": true,
+       "stockable": true
+      },
+      "created_at": "2024-02-01T10:00:00.000Z",
+      "updated_at": "2026-02-01T10:00:00.000Z"
+     }
+    ],
+    "is_archived": false,
+    "categories": [
+     {
+      "id": "CATDRINKS",
+      "ordinal": 0
+     }
+    ]
+   }
+  },
+  {
+   "type": "ITEM",
+   "id": "ITMATCHA",
+   "version": 1700000000000,
+   "is_deleted": false,
+   "present_at_all_locations": true,
+   "created_at": "2024-03-01T00:00:00.000Z",
+   "updated_at": "2026-01-15T00:00:00.000Z",
+   "item_data": {
+    "name": "Matcha",
+    "product_type": "REGULAR",
+    "variations": [
+     {
+      "type": "ITEM_VARIATION",
+      "id": "VARMATCHA",
+      "version": 1700000000000,
+      "is_deleted": false,
+      "present_at_all_locations": true,
+      "item_variation_data": {
+       "item_id": "ITMATCHA",
+       "name": "Regular",
+       "sku": "MAT-1",
+       "ordinal": 1,
+       "pricing_type": "FIXED_PRICING",
+       "track_inventory": true,
+       "sellable": true,
+       "stockable": true,
+       "price_money": {
+        "amount": 1200,
+        "currency": "JPY"
+       }
+      },
+      "created_at": "2024-03-01T00:00:00.000Z",
+      "updated_at": "2026-01-15T00:00:00.000Z"
+     }
+    ],
+    "is_archived": false,
+    "categories": [
+     {
+      "id": "CATDRINKS",
+      "ordinal": 0
+     }
+    ]
+   }
+  },
+  {
+   "type": "ITEM",
+   "id": "ITDATES",
+   "version": 1700000000000,
+   "is_deleted": false,
+   "present_at_all_locations": true,
+   "created_at": "2023-05-01T00:00:00.000Z",
+   "updated_at": "2025-06-01T00:00:00.000Z",
+   "item_data": {
+    "name": "Dates Box",
+    "product_type": "REGULAR",
+    "variations": [
+     {
+      "type": "ITEM_VARIATION",
+      "id": "VARDATES",
+      "version": 1700000000000,
+      "is_deleted": false,
+      "present_at_all_locations": true,
+      "item_variation_data": {
+       "item_id": "ITDATES",
+       "name": "Box",
+       "sku": "DAT-BOX",
+       "ordinal": 1,
+       "pricing_type": "FIXED_PRICING",
+       "track_inventory": false,
+       "sellable": true,
+       "stockable": true,
+       "price_money": {
+        "amount": 1250,
+        "currency": "KWD"
+       }
+      },
+      "created_at": "2023-05-01T00:00:00.000Z",
+      "updated_at": "2025-06-01T00:00:00.000Z"
+     }
+    ],
+    "is_archived": false,
+    "categories": [
+     {
+      "id": "CATFOOD",
+      "ordinal": 0
+     }
+    ]
+   }
+  },
+  {
+   "type": "ITEM",
+   "id": "ITQAHWA",
+   "version": 1700000000000,
+   "is_deleted": false,
+   "present_at_all_locations": true,
+   "created_at": "2023-05-01T00:00:00.000Z",
+   "updated_at": "2025-06-01T00:00:00.000Z",
+   "item_data": {
+    "name": "Qahwa",
+    "product_type": "REGULAR",
+    "variations": [
+     {
+      "type": "ITEM_VARIATION",
+      "id": "VARQAHWA",
+      "version": 1700000000000,
+      "is_deleted": false,
+      "present_at_all_locations": true,
+      "item_variation_data": {
+       "item_id": "ITQAHWA",
+       "name": "Cup",
+       "sku": "QAH-1",
+       "ordinal": 1,
+       "pricing_type": "FIXED_PRICING",
+       "track_inventory": false,
+       "sellable": true,
+       "stockable": true,
+       "price_money": {
+        "amount": 375,
+        "currency": "KWD"
+       }
+      },
+      "created_at": "2023-05-01T00:00:00.000Z",
+      "updated_at": "2025-06-01T00:00:00.000Z"
+     }
+    ],
+    "is_archived": false,
+    "categories": [
+     {
+      "id": "CATDRINKS",
+      "ordinal": 0
+     }
+    ]
+   }
+  },
+  {
+   "type": "ITEM",
+   "id": "ITMUG",
+   "version": 1700000000000,
+   "is_deleted": false,
+   "present_at_all_locations": true,
+   "created_at": "2022-01-01T00:00:00.000Z",
+   "updated_at": "2024-03-01T00:00:00.000Z",
+   "item_data": {
+    "name": "Mug",
+    "product_type": "REGULAR",
+    "variations": [
+     {
+      "type": "ITEM_VARIATION",
+      "id": "VARMUG",
+      "version": 1700000000000,
+      "is_deleted": false,
+      "present_at_all_locations": true,
+      "item_variation_data": {
+       "item_id": "ITMUG",
+       "name": "Regular",
+       "sku": "MUG-1",
+       "ordinal": 1,
+       "pricing_type": "FIXED_PRICING",
+       "track_inventory": false,
+       "sellable": true,
+       "stockable": true,
+       "price_money": {
+        "amount": 1800,
+        "currency": "USD"
+       }
+      },
+      "created_at": "2022-01-01T00:00:00.000Z",
+      "updated_at": "2024-03-01T00:00:00.000Z"
+     }
+    ],
+    "is_archived": true,
+    "categories": []
+   }
+  }
+ ],
+ "inventory": [
+  {
+   "catalog_object_id": "VARLATTE_S",
+   "catalog_object_type": "ITEM_VARIATION",
+   "state": "IN_STOCK",
+   "location_id": "L1MAINST0001",
+   "quantity": "8",
+   "calculated_at": "2026-07-01T00:00:00.000Z"
+  },
+  {
+   "catalog_object_id": "VARLATTE_L",
+   "catalog_object_type": "ITEM_VARIATION",
+   "state": "IN_STOCK",
+   "location_id": "L1MAINST0001",
+   "quantity": "12",
+   "calculated_at": "2026-07-01T00:00:00.000Z"
+  },
+  {
+   "catalog_object_id": "VARLATTE_L",
+   "catalog_object_type": "ITEM_VARIATION",
+   "state": "IN_STOCK",
+   "location_id": "L2TOKYO00002",
+   "quantity": "3",
+   "calculated_at": "2026-07-02T00:00:00.000Z"
+  },
+  {
+   "catalog_object_id": "VARLATTE_L",
+   "catalog_object_type": "ITEM_VARIATION",
+   "state": "SOLD",
+   "location_id": "L1MAINST0001",
+   "quantity": "40",
+   "calculated_at": "2026-07-01T00:00:00.000Z"
+  },
+  {
+   "catalog_object_id": "VARBEANS_KG",
+   "catalog_object_type": "ITEM_VARIATION",
+   "state": "IN_STOCK",
+   "location_id": "L1MAINST0001",
+   "quantity": "5",
+   "calculated_at": "2026-06-01T00:00:00.000Z"
+  },
+  {
+   "catalog_object_id": "VARBEANS_LB",
+   "catalog_object_type": "ITEM_VARIATION",
+   "state": "IN_STOCK",
+   "location_id": "L1MAINST0001",
+   "quantity": "12.5",
+   "calculated_at": "2026-06-01T00:00:00.000Z"
+  },
+  {
+   "catalog_object_id": "VARMATCHA",
+   "catalog_object_type": "ITEM_VARIATION",
+   "state": "IN_STOCK",
+   "location_id": "L2TOKYO00002",
+   "quantity": "20",
+   "calculated_at": "2026-05-01T00:00:00.000Z"
+  },
+  {
+   "catalog_object_id": "VARCROISS",
+   "catalog_object_type": "ITEM_VARIATION",
+   "state": "IN_STOCK",
+   "location_id": "L1MAINST0001",
+   "quantity": "30",
+   "calculated_at": "2026-07-03T00:00:00.000Z"
+  }
+ ],
+ "customers": [
+  {
+   "id": "CUST1",
+   "created_at": "2025-02-01T10:00:00.000Z",
+   "updated_at": "2026-02-03T15:05:00.000Z",
+   "given_name": "Ada",
+   "family_name": "Lovelace",
+   "email_address": "ada@example.com",
+   "phone_number": "+1-217-555-0101",
+   "address": {
+    "locality": "Springfield",
+    "country": "US"
+   },
+   "preferences": {
+    "email_unsubscribed": false
+   },
+   "creation_source": "DIRECTORY",
+   "group_ids": [
+    "GRPVIP"
+   ],
+   "segment_ids": [
+    "SEGREG"
+   ],
+   "reference_id": "crm-001",
+   "version": 4
+  },
+  {
+   "id": "CUST2",
+   "created_at": "2026-03-10T17:55:00.000Z",
+   "updated_at": "2026-03-10T17:55:00.000Z",
+   "given_name": "Pat",
+   "family_name": "Doe",
+   "email_address": "pat@example.com",
+   "address": {
+    "locality": "Toronto",
+    "country": "CA"
+   },
+   "preferences": {
+    "email_unsubscribed": true
+   },
+   "creation_source": "ONLINE_STORE",
+   "version": 1
+  },
+  {
+   "id": "CUST3",
+   "created_at": "2026-05-01T00:00:00.000Z",
+   "updated_at": "2026-06-01T00:00:00.000Z",
+   "company_name": "Kiosk Co",
+   "address": {
+    "country": "JP"
+   },
+   "creation_source": "THIRD_PARTY",
+   "version": 2
+  }
+ ]
+}

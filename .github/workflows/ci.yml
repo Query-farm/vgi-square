@@ -95,8 +95,11 @@ jobs:
           location: ${{ github.workspace }}/bin/vgi-square-worker
           # Set in vgi-lint.toml, so local runs and CI agree.
           fail-on: ${{ steps.lintcfg.outputs.fail_on }}
-          # Set to false if your examples need real credentials or network access.
-          execute: true
+          # The square.main.* and square.commerce.* tables need a `square` secret (ACCESS_TOKEN for a
+          # live Square seller account, ORDERS_READ/PAYMENTS_READ/ITEMS_READ/INVENTORY_READ/CUSTOMERS_READ),
+          # which CI does not have; their examples cannot execute. The SQL tests cover them offline
+          # against the fixture server in test/mock_api.
+          execute: "false"
 
   docker:
     name: Docker image smoke test

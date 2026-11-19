@@ -1,0 +1,135 @@
+# name: test/sql/native.test
+# description: Square-shaped main.* tables on the fixture seller
+# group: [square]
+
+require vgi
+
+require-env SQUARE_WORKER
+
+require-env SQUARE_MOCK_API
+
+statement ok
+ATTACH 'square' (TYPE vgi, LOCATION '{SQUARE_WORKER}');
+
+statement ok
+CREATE SECRET square_fixture (TYPE square, ACCESS_TOKEN 'test-token', BASE_URL '{SQUARE_MOCK_API}');
+
+query TTTT
+SELECT merchant_id, business_name, currency, main_location_id FROM square.main.merchants
+----
+MLX3SQMERCH01	Bean There	USD	L1MAINST0001
+
+query II
+SELECT count(*), count(*) FILTER (WHERE status = 'ACTIVE') FROM square.main.locations
+----
+12	3
+
+query TTTT
+SELECT location_id, type, currency, timezone FROM square.main.locations WHERE status = 'ACTIVE' ORDER BY location_id
+----
+L1MAINST0001	PHYSICAL	USD	America/New_York
+L2TOKYO00002	PHYSICAL	JPY	Asia/Tokyo
+L3KUWAIT0003	MOBILE	KWD	Asia/Kuwait
+
+query TTTTTTT
+SELECT order_id, location_id, state, total_tip_money, total_service_charge_money, tender_types, fulfillment_states
+FROM square.main.orders WHERE order_id IN ('ORD1USDPOS', 'ORD2USDWEB', 'ORD8USDAUTH') ORDER BY order_id
+----
+ORD1USDPOS	L1MAINST0001	COMPLETED	2.0000	0.0000	[CARD]	[]
+ORD2USDWEB	L1MAINST0001	COMPLETED	0.0000	5.9900	[CARD]	[COMPLETED]
+ORD8USDAUTH	L1MAINST0001	OPEN	0.0000	0.0000	[CARD]	[COMPLETED, PROPOSED]
+
+# Exact fractional quantity and Square's tax-inclusive line total.
+query TTTTT
+SELECT uid, quantity, gross_sales_money, total_tax_money, total_money FROM square.main.order_line_items
+WHERE order_id IN ('ORD8USDAUTH', 'ORD1USDPOS') ORDER BY uid
+----
+o1-l1	2.00000	10.5000	0.8000	10.2500
+o1-l2	1.00000	3.7500	0.2900	3.6700
+o8-l1	1.50000	15.0000	0.0000	15.0000
+o8-l2	1.00000	18.0000	0.0000	18.0000
+
+query T
+SELECT modifier_names FROM square.main.order_line_items WHERE uid = 'o1-l1'
+----
+[Oat milk]
+
+# Every refund, including the unlinked one (no order) that commerce.refunds leaves out.
+query TTTTTT
+SELECT refund_id, order_id, status, amount_money, currency, unlinked FROM square.main.refunds ORDER BY refund_id
+----
+REF1USDWEB	ORD2USDWEB	COMPLETED	5.0000	USD	false
+REF2KWD	ORD6KWDPOP	COMPLETED	2.0000	KWD	false
+REF3UNLINKED	NULL	COMPLETED	15.0000	USD	true
+REF4REJECT	ORD1USDPOS	REJECTED	2.0000	USD	false
+
+query T
+SELECT processing_fee_money FROM square.main.refunds WHERE refund_id = 'REF1USDWEB'
+----
+-0.1500
+
+query II
+SELECT count(*), count(DISTINCT item_id) FROM square.main.catalog_items
+----
+9	7
+
+query TTTTT
+SELECT variation_id, pricing_type, track_inventory, is_archived, category_ids FROM square.main.catalog_items
+WHERE item_id IN ('ITBEANS', 'ITMUG') ORDER BY variation_id
+----
+VARBEANS_KG	FIXED_PRICING	true	false	[CATDRINKS]
+VARBEANS_LB	VARIABLE_PRICING	true	false	[CATDRINKS]
+VARMUG	FIXED_PRICING	false	true	[]
+
+query TTTT
+SELECT catalog_object_id, location_id, state, quantity FROM square.main.inventory_counts
+WHERE catalog_object_id = 'VARLATTE_L' ORDER BY location_id, state
+----
+VARLATTE_L	L1MAINST0001	IN_STOCK	12.00000
+VARLATTE_L	L1MAINST0001	SOLD	40.00000
+VARLATTE_L	L2TOKYO00002	IN_STOCK	3.00000
+
+query TTTTTT
+SELECT customer_id, given_name, email_address, phone_number, creation_source, group_ids FROM square.main.customers ORDER BY customer_id
+----
+CUST1	NULL	NULL	NULL	DIRECTORY	[GRPVIP]
+CUST2	NULL	NULL	NULL	ONLINE_STORE	[]
+CUST3	NULL	NULL	NULL	THIRD_PARTY	[]
+
+statement ok
+ATTACH 'square' AS square_pii (TYPE vgi, LOCATION '{SQUARE_WORKER}', include_pii true);
+
+query TTTT
+SELECT customer_id, given_name, family_name, phone_number FROM square_pii.main.customers WHERE customer_id = 'CUST1'
+----
+CUST1	Ada	Lovelace	+1-217-555-0101
+
+statement ok
+DETACH square_pii;
+
+# Native and commerce agree on ids.
+query I
+SELECT count(*) FROM square.main.orders n FULL JOIN square.commerce.orders c USING (order_id) WHERE n.order_id IS NULL OR c.order_id IS NULL
+----
+0
+
+# ------------------------------------------------------------------ money scalars (no credentials needed)
+
+query TTT
+SELECT c, square.main.minor_to_decimal(1250, c), square.main.currency_exponent(c)
+FROM (VALUES ('USD'), ('jpy'), ('KWD'), ('CLF')) t(c) ORDER BY c
+----
+CLF	0.1250	4
+KWD	1.2500	3
+USD	12.5000	2
+jpy	1250.0000	0
+
+query TT
+SELECT square.main.minor_to_decimal(NULL, 'USD'), square.main.currency_exponent(NULL)
+----
+NULL	NULL
+
+query T
+SELECT sum(square.main.minor_to_decimal(i, 'KWD')) FROM range(10000) t(i)
+----
+49995.0000

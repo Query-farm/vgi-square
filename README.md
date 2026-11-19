@@ -1,38 +1,184 @@
-<!-- managed-by: vgi-starters (edit upstream in shared/README.md.tmpl, then run tools/render.py) -->
 <p align="center">
   <img src="https://query.farm/media-kit/products/vgi/vgi-logo.png" alt="Vector Gateway Interface (VGI)" width="320">
 </p>
 
-<p align="center"><em>A Query.Farm VGI worker for DuckDB, written in TypeScript.</em></p>
+<p align="center"><em>A Query.Farm VGI worker for DuckDB.</em></p>
 
-# VGI Square Worker — TypeScript
+# Query Square Orders, Refunds, Catalog and Customers in DuckDB
 
-[![CI](https://github.com/your-org/vgi-square/actions/workflows/ci.yml/badge.svg)](https://github.com/your-org/vgi-square/actions/workflows/ci.yml)
+> **vgi-square** · a [Query.Farm](https://query.farm) VGI worker · written in TypeScript
+
+[![CI](https://github.com/Query-farm/vgi-square/actions/workflows/ci.yml/badge.svg)](https://github.com/Query-farm/vgi-square/actions/workflows/ci.yml)
 [![vgi worker: query.farm](https://query.farm/media-kit/shields/vgi-worker.svg)](https://query.farm)
 
-[VGI](https://query.farm/vgi) lets DuckDB call functions that live in a separate
-process: your code, in any language, exposed as ordinary SQL. This worker adds
-three example functions that you rename and replace with your own:
+A [Square](https://squareup.com) seller account as SQL, read-only: orders across every
+location, line items, payment refunds, catalog variations with live inventory, customer
+profiles, locations and the merchant profile. Your `WHERE` clauses become Square's own
+search filters, every scan streams one API page per Arrow batch, and money is exact
+`DECIMAL(18,4)` converted from Square's integer minor units with a currency-exponent table
+(JPY has 0 decimals, KWD 3).
 
-| Function | Kind | Shows you how to |
-|---|---|---|
-| `greet(name)` / `greet(name, style)` | scalar | vectorize over a column, overload, constrain a constant |
-| `sequence_table(count, step := 1)` | table | stream rows in batches, take named arguments |
-| `fetch_items(base_url, page_size := 100)` | table | page through a REST API, retry, read a secret |
+The `commerce` schema implements the shared **commerce vocabulary**: the same tables and
+columns as the Shopify, BigCommerce, WooCommerce and Amazon workers, so stores union:
 
-
-## Quick start
-
-**Prerequisites:** [Bun](https://bun.sh) 1.3+ and [uv](https://docs.astral.sh/uv/) (it runs the SQL
-test runner and the metadata checker).
-
-```bash
-make build
+```sql
+SELECT * FROM square.commerce.orders
+UNION ALL BY NAME SELECT * FROM shopify.commerce.orders;
 ```
 
-Then open DuckDB 2.0 or [Haybarn](https://query.farm/products/haybarn) and attach the
-worker. `LOCATION` is the command DuckDB runs to start it; use an absolute path,
-because a relative one resolves against DuckDB's working directory.
+```sql
+ATTACH 'square' (TYPE vgi, LOCATION '/abs/path/to/vgi-square/bin/vgi-square-worker');
+CREATE SECRET square (TYPE square, ACCESS_TOKEN 'EAAA…');
+
+-- Completed-order revenue per channel since January: one SearchOrders filter
+--   state_filter = [COMPLETED], date_time_filter.created_at >= 2026-01-01
+SELECT channel, currency, count(*) AS orders, sum(total) AS gross
+FROM square.commerce.orders
+WHERE created_at >= TIMESTAMPTZ '2026-01-01' AND order_status = 'completed'
+GROUP BY ALL ORDER BY gross DESC;
+
+-- Variations running low, with IN_STOCK units summed across locations.
+SELECT title, variant_title, sku, inventory_quantity
+FROM square.commerce.products
+WHERE status = 'active' AND inventory_quantity < 10;
+```
+
+## Tables
+
+All tables need a `square` secret (see [Authentication](#authentication)).
+
+### `commerce` — the shared vocabulary
+
+| Table | One row per | Square source |
+|---|---|---|
+| `orders` | order | `POST /v2/orders/search` over every location (10 per request) |
+| `order_lines` | order line item | the same orders; `product_id`/`sku` via `POST /v2/catalog/batch-retrieve` when selected |
+| `refunds` | payment refund linked to an order | `GET /v2/refunds` (ListPaymentRefunds) |
+| `products` | catalog ITEM_VARIATION | `POST /v2/catalog/search` (ITEM, variations nested); `inventory_quantity` via `POST /v2/inventory/counts/batch-retrieve` when selected |
+| `customers` | customer profile | `POST /v2/customers/search` |
+
+Column names, types, order and nullability are exactly those of `COMMERCE-VOCABULARY.md`
+(checked by the shape tests in `test/sql/commerce_shape_*.test`). How Square maps onto it:
+
+- `platform` = `'square'`; `store_id` = the Square **merchant id**.
+- `order_status`: `OPEN`→open, `COMPLETED`→completed, `CANCELED`→cancelled, `DRAFT`→draft;
+  `raw_status` keeps the Square state. `cancelled_at` = `closed_at` of a CANCELED order.
+- `financial_status` is derived (Square orders have no payment status): refunds ≥ total →
+  refunded, some refunds → partially_refunded; otherwise from tenders: card tenders count when
+  CAPTURED (AUTHORIZED → authorized), cash/gift card/external tenders count when present;
+  captured ≥ total → paid, less → partially_paid; all tenders VOIDED/FAILED, or a CANCELED
+  order with no tenders → voided; no tenders → pending; DRAFT → pending.
+- `fulfillment_status` from `fulfillments[].state`: all COMPLETED → fulfilled, all
+  CANCELED/FAILED → cancelled, some COMPLETED → partial, otherwise unfulfilled. An order with no
+  fulfillments (a counter sale) is fulfilled when COMPLETED.
+- `channel` from `source.name` (`source_name`): delivery apps / marketplaces (DoorDash, Uber
+  Eats, …) → marketplace, "Point of Sale"/register/terminal → pos, "Square Online"/website →
+  online, any other source → api; DRAFT orders → draft_order. Without a source: a
+  shipment/delivery fulfillment → online, else the location type (PHYSICAL/MOBILE) → pos.
+- `order_number` = `reference_id` (Square has no order number). `url` is NULL (no stable
+  dashboard URL in the API).
+- **Money:** `subtotal` = Σ line `gross_sales_money` (quantity × (base price + modifiers),
+  before discounts and tax); `discount_total` = `total_discount_money`; `shipping_total` =
+  non-gratuity service charges before tax (where Square records shipping/delivery fees);
+  `tax_total` = `total_tax_money`; `total` = `total_money` (charged at order time, before
+  refunds); `refunded_total` = APPROVED + PENDING order refunds.
+- **Lines:** `unit_price` = base price + modifier prices per unit; `line_total` = gross sales −
+  line discounts, **excluding tax**. Square apportions order-level discounts onto lines, so
+  **`sum(order_lines.line_total) = orders.subtotal − orders.discount_total`** for every order
+  (asserted in `test/sql/commerce.test`), and `total = subtotal − discount_total +
+  shipping_total + tax_total + main.orders.total_tip_money`. `quantity` is `INTEGER` per the
+  vocabulary: fractional (by-weight) Square quantities are rounded half away from zero; the exact
+  value is `main.order_line_items.quantity`.
+- **Refunds:** `refund_id`/`raw_status` come from the PaymentRefund (PENDING, COMPLETED,
+  REJECTED, FAILED). Unlinked refunds (no order) are left out because `order_id` is NOT NULL;
+  they are in `main.refunds`.
+- **Products:** `status` archived for archived items, else active. `price` is NULL for
+  variable pricing. `inventory_quantity` = IN_STOCK units across all locations (truncated to
+  whole units), NULL when the variation does not track inventory. `vendor` and `url` are NULL.
+- **Customers:** `orders_count`, `total_spent`, `currency` are NULL (Square profiles carry no
+  aggregates; derive them from `commerce.orders` by `customer_id`). `accepts_marketing` = NOT
+  `preferences.email_unsubscribed`. `country_code` is the profile address country.
+
+### `main` — Square-shaped tables
+
+| Table | One row per |
+|---|---|
+| `merchants` | the seller behind the token (`GET /v2/merchants/me`) |
+| `locations` | location: type, status, currency, timezone, MCC |
+| `orders` | order with location, state, source, ticket name, tip / service-charge / refunded totals, fulfillment and tender types, version |
+| `order_line_items` | line item with exact `DECIMAL(18,5)` quantity, modifiers, Square's tax-inclusive `total_money` |
+| `refunds` | every payment refund incl. unlinked ones, with app and processing fees |
+| `catalog_items` | catalog variation with its item: SKU, UPC, pricing type, flags, category ids |
+| `inventory_counts` | inventory count per catalog object, location and state (IN_STOCK, SOLD, WASTE, …) |
+| `customers` | customer profile: names, email, phone (PII-gated), groups, segments |
+
+Two scalars need no credentials: `minor_to_decimal(amount, currency)` converts a Square
+minor-unit amount exactly, `currency_exponent(currency)` returns the ISO 4217 minor-unit digits.
+
+### Pushdown
+
+Every scan sets `autoApplyFilters`, so predicates are re-applied exactly after the request;
+translation only narrows what Square returns. Time bounds are widened by one second.
+
+| Table | SQL that becomes part of the Square request |
+|---|---|
+| `commerce.orders` | `created_at` range, else `updated_at` range → `date_time_filter` (sorted on the same field, as Square requires); `order_status` = / IN → `state_filter`; `customer_id` = / IN → `customer_filter` |
+| `commerce.order_lines` | `order_created_at` range → `date_time_filter.created_at` |
+| `main.orders` | `created_at`, else `updated_at`, else `closed_at` range; `state`, `location_id` (only matching location chunks are searched), `customer_id`, `source_name` = / IN |
+| `main.order_line_items` | `order_created_at` range; `order_state`, `location_id` = / IN |
+| `commerce.refunds` / `main.refunds` | `created_at` range → `begin_time`/`end_time`; `updated_at` → `updated_at_begin_time`/`_end_time` (main); `raw_status`/`status` = → `status`; `location_id` = → `location_id` (main) |
+| `commerce.products` / `main.catalog_items` | `updated_at` lower bound → `begin_time` |
+| `main.inventory_counts` | `catalog_object_id`, `location_id`, `state` = / IN; `calculated_at` lower bound → `updated_after` |
+| `commerce.customers` / `main.customers` | `created_at`, `updated_at` ranges → SearchCustomers filters |
+
+Unfiltered order scans still send an explicit state filter with all four states, so DRAFT
+orders are included. ListPaymentRefunds defaults `begin_time` to one year ago, so the worker
+always sends it (2009-01-01 when unconstrained) and old refunds are not silently dropped.
+`order_lines.product_id`/`sku` and `products.inventory_quantity` cost one extra request per
+page and are fetched only when selected or filtered.
+
+## Authentication
+
+```sql
+CREATE SECRET square (TYPE square, ACCESS_TOKEN 'EAAA…');
+-- sandbox token:
+CREATE SECRET square (TYPE square, ACCESS_TOKEN 'EAAA…', ENVIRONMENT 'sandbox');
+```
+
+| Field | Meaning |
+|---|---|
+| `access_token` | Personal access token or OAuth access token (redacted). Needs `MERCHANT_PROFILE_READ`, `ORDERS_READ`, `PAYMENTS_READ`, `ITEMS_READ`, `INVENTORY_READ`, `CUSTOMERS_READ` |
+| `environment` | `production` (default, `https://connect.squareup.com`) or `sandbox` (`https://connect.squareupsandbox.com`) |
+| `base_url` | Override the API root (a proxy, or a local fixture server: `http://` only for 127.0.0.1/localhost) |
+| `api_version` | `Square-Version` header; default pinned to `2026-11-18` |
+
+The secret type is registered when the catalog attaches, so `ATTACH` first. The token is
+read from the secret on every request and is never stored in scan state.
+
+**PII:** customer email, names and phone (and `commerce.orders.customer_email`, the
+fulfillment recipient's email) are NULL unless you attach with `include_pii`:
+
+```sql
+ATTACH 'square' (TYPE vgi, LOCATION '…/bin/vgi-square-worker', include_pii true);
+```
+
+## Paging and rate limits
+
+Each scan keeps its position (location chunk + Square `cursor`) in serializable table-function
+state, so a long scan resumes on any worker process over HTTP. Square answers `429
+RATE_LIMITED` when a seller's traffic is too high: 429 and 5xx responses are retried up to five
+times with exponential backoff that honours `Retry-After` (seconds or an HTTP date) when sent.
+Requests time out after 30 s.
+
+## Install
+
+**Prerequisites:** [Bun](https://bun.sh) 1.3+ (for a source checkout).
+
+```bash
+git clone https://github.com/Query-farm/vgi-square.git && cd vgi-square
+git checkout v0.1.0            # a release tag
+bun install --frozen-lockfile
+```
 
 **DuckDB 2.0:**
 
@@ -52,244 +198,39 @@ LOAD vgi;
 ATTACH 'square' (TYPE vgi, LOCATION '/abs/path/to/vgi-square/bin/vgi-square-worker');
 ```
 
-Now call the functions:
-
-```sql
-SELECT square.main.greet('Ada');                         -- Hi, Ada!
-SELECT square.main.greet('Ada', 'formal');               -- Good day, Ada.
-SELECT * FROM square.main.sequence_table(5, step := 2) ORDER BY n;
-```
-
-`fetch_items` pages through a REST API. Try it against the public demo API (25 fixed items):
-
-```sql
-SELECT category, count(*) AS items, round(avg(price), 2) AS avg_price
-FROM square.main.fetch_items('https://vgi-starter-api.query-farm.services/v1')
-GROUP BY category ORDER BY category;
-```
-
-If an older cached extension misbehaves, refresh it with `FORCE INSTALL vgi FROM query_farm;`
-(DuckDB) or `FORCE INSTALL vgi FROM community;` (Haybarn).
-
-## Using it in a pipeline
-
-Worker functions compose with everything else in DuckDB:
-
-```sql
--- Materialize an API into a local table.
-CREATE TABLE items AS SELECT * FROM square.main.fetch_items('https://vgi-starter-api.query-farm.services/v1');
-
--- Join it with local files.
-SELECT i.name, i.price, s.units
-FROM items i JOIN 'sales.parquet' s ON s.item_id = i.id;
-
--- Call a scalar per row of another table.
-SELECT customer, square.main.greet(customer, 'formal') FROM read_csv('customers.csv');
-```
-
-## Project layout
-
-```
-src/
-  worker.ts        # entry point: serves the catalog over stdio, --unix or --http
-  catalog.ts       # assembles the catalog; add new functions to FUNCTIONS
-  meta.ts          # catalog/schema metadata + helpers (objectTags, column)
-  greet.ts         # scalar example (overloads, const param with choices)
-  sequence.ts      # table function example (named args, streaming state)
-  fetch_items.ts   # REST API table function (pagination, retries, secrets)
-  cli.ts           # flag parsing: stdio / --unix / --http (PORT:<n>, /health)
-  log.ts           # stderr logger
-bin/               # vgi-square-worker (what DuckDB launches) and run-recipe
-tests/             # bun unit tests (worker subprocess + mock API)
-test/sql/          # sqllogictest files run through DuckDB
-test/mock_api/     # offline mock of the REST API used by tests
-examples/          # recipes: pushdown, caching, catalog tables, aggregates, COPY …
-ci/                # integration harness used by `make test-sql` and CI
-scripts/           # vgi_template.py (init / template-diff)
-vgi-agent-tests.yaml  # private graders for the agent test tasks
-```
-
-## Adding a function
-
-1. Create `src/<name>.ts`. Copy the closest example: `greet.ts` for a scalar,
-   `sequence.ts` for a generator, `fetch_items.ts` for an API.
-2. Declare arguments: `params` + `argDocs` (scalars), or the ordered `parameters`
-   list when a constant needs `choices`/`ge`/`le`. Table functions use `args`,
-   `argDocs` and `argConstraints`; an argument listed in `argDefaults` becomes a
-   named argument (`step := 2`), the others are positional.
-3. Give it `description`, `tags: objectTags(...)` (from `src/meta.ts`) and
-   `examples`.
-4. Add it to `FUNCTIONS` in `src/catalog.ts`.
-
-**Which kind of function?**
-
-| You want to… | Use |
-|---|---|
-| compute one value per input row | a **scalar** function |
-| return a set of rows from arguments (an API, a file, a generator) | a **table** function |
-| transform or aggregate the rows of a query | a **table in-out** function or an **aggregate** |
-| expose a fixed dataset by name (`SELECT * FROM square.main.t`) | a **catalog table** |
-| write data out to a file or service | `COPY … TO` with a copy function |
-| accept `INSERT` / `UPDATE` / `DELETE` | a catalog table with insert/update/delete functions |
-
-The [examples/](examples/) folder has a recipe for most of these. Writable tables have no
-recipe:
-
-A writable table is a `TableDescriptor` that names a table in-out function per operation in
-`insertFunction`, `updateFunction` and `deleteFunction`, with the richest result each one
-produces in `writeResultModes`. `writeOptions`, `writeResultSchema`, `writeResultBatch` and
-`rowIdField` (all exported by `@query-farm/vgi`) read DuckDB's `write_options` argument and
-build the result. UPDATE and DELETE need the table's scan `function` to emit `rowIdField()` and
-support projection pushdown. Transactions: return `supports_transactions` from the catalog's
-attach and override `transactionBegin` / `transactionCommit` / `transactionRollback`.
-Since VGI protocol 3.3 a table's scan and write functions are table-only: hidden from
-`duckdb_functions()` and not callable from SQL. Set `exposeScan: true` on the table to keep the
-scan callable as an ordinary table function too (write functions never are).
-[`examples/simple-writable-worker.ts`](https://github.com/Query-farm/vgi-typescript/blob/main/examples/simple-writable-worker.ts)
-and `examples/writable-tx-worker.ts` in vgi-typescript are complete workers.
-
-## Secrets and configuration
-
-`fetch_items` shows the recommended pattern. A bearer token comes from a DuckDB secret
-when one exists, and from an environment variable otherwise:
-
-```sql
-CREATE SECRET (TYPE square_api, TOKEN 'your-token');      -- per session, never logged
-```
-
-```bash
-SQUARE_API_TOKEN=your-token make run-http                # for servers and containers
-```
-
-Try it: the demo API's `/v1/auth` endpoint needs the published token `demo-token`.
-
-```sql
-SELECT count(*) FROM square.main.fetch_items('https://vgi-starter-api.query-farm.services/v1/auth');   -- fails: HTTP 401
-CREATE SECRET (TYPE square_api, TOKEN 'demo-token');
-SELECT count(*) FROM square.main.fetch_items('https://vgi-starter-api.query-farm.services/v1/auth');   -- 25
-```
-
-Never bake credentials into the image or the source. If a function can't run without
-real credentials, its examples can't execute in CI either. Set `execute: false` on the
-metadata check for that worker (see `.github/workflows/ci.yml`), and add
-`LINT_ARGS ?= --no-execute` to the Makefile so local runs match.
+`LOCATION` is the command DuckDB runs, so use an absolute path. Tagged releases ship
+signed standalone executables (no Bun needed); point `LOCATION` at the downloaded binary.
+The same binary serves HTTP with `--http --port 8000` (see the `Dockerfile`).
 
 ## Testing
 
 ```bash
-make test-unit                 # fast TypeScript unit tests
-make test-sql                  # test/sql/*.test through DuckDB (stdio)
+make test-unit                 # bun unit tests (money exactness, statuses, channels, pushdown helpers)
+make test-sql                  # test/sql/*.test through Haybarn 2.0 (stdio)
 make test-sql TRANSPORT=http   # …over HTTP (also: launch)
 make check                     # everything CI runs
 ```
 
-`test/sql/*.test` files are [sqllogictest](https://duckdb.org/docs/stable/dev/sqllogictest/intro)
-scripts. `ci/run-integration.sh` runs them against your worker and fails on any
-unexpected skip, so a broken transport can't hide behind a green run.
-`fetch_items` is tested against `test/mock_api/server.py` so tests are fast and
-offline.
+**Verified only against fixtures.** No test touches the network or a real Square account;
+every endpoint above (`/v2/locations`, `/v2/merchants/me`, `/v2/orders/search`,
+`/v2/refunds`, `/v2/catalog/search`, `/v2/catalog/batch-retrieve`,
+`/v2/inventory/counts/batch-retrieve`, `/v2/customers/search`) has been exercised only against
+`test/mock_api/server.py`, a stdlib-only mock built from Square's API reference. It serves
+`test/fixtures/square.json` (generated by `test/fixtures/build_fixtures.py` so totals
+reconcile exactly), enforces the bearer token and `Square-Version` header, validates
+SearchOrders the way Square does (1–10 `location_ids`, one time range, sort field must match),
+applies ListPaymentRefunds' one-year `begin_time` default, pages every scan two rows at a time,
+and answers each endpoint's first request with `429` + `Retry-After` so the retry path always
+runs. The SQL tests read its `/__requests` log to check exactly what was pushed down.
 
-**Testing against real data:** put live tests in their own `.test` file that starts with
-`require-env SQUARE_LIVE`. They run only when that variable is set. Add the skip reason
-to `EXPECTED_SKIP_REASONS` in CI.
+The fixtures cover JPY (0-decimal) and KWD (3-decimal) orders, a fully refunded KWD order from
+2023, a partial refund, a REJECTED refund, an unlinked refund, cancelled, draft and
+authorized-only orders, a by-weight (fractional) line, a marketplace order, 12 locations (two
+SearchOrders chunks), an archived item, variable pricing and untracked inventory.
 
-## Metadata and the quality score
+## Authorship & License
 
-DuckDB, agents and documentation tools discover your functions through their metadata:
-titles, descriptions, argument docs, examples and keywords.
-[vgi-lint](https://github.com/Query-farm/vgi-lint-check) checks it, and CI runs it on
-every push. Its settings live in `vgi-lint.toml`, which `make lint-explain`,
-`vgi-lint lint`, and CI all read. This template scores 100/100 with no findings.
+Written by [Query.Farm](https://query.farm). Released under the
+[BSD Zero Clause License](LICENSE) (0BSD).
 
-```bash
-make lint-explain                              # findings, each with its fix
-make lint-explain LINT_ARGS="--format agent"   # the same, grouped for coding agents
-make lint-ai                                   # optional: an agent must solve vgi-agent-tests.yaml
-```
-
-Each report also states an **assurance level**: how much was actually verified.
-
-| Level | Reached when | Here |
-|---|---|---|
-| L1 structural | the static metadata is clean | workers that need real credentials (`execute: false` in CI) |
-| L2 behavioural | the examples also run and return what they claim | **the CI gate** |
-| L3 semantic | an agent solves the worker's own test tasks, and the docs are reviewed | `make lint-ai`, before publishing |
-
-- **How strict.** Your copy fails on warnings (`fail_on = "warning"` in `vgi-lint.toml`).
-  Raise it to `"info"` before you publish the worker for others.
-- **The linter isn't pinned.** It tracks the current quality bar, so a new rule can flag
-  metadata that passed yesterday. Fix it, or waive the finding.
-- **Waivers.** If a finding is genuinely wrong for your worker, waive it in
-  `vgi-lint.toml` with a `kind` and a `reason`.
-- **Existing workers.** If you're adding this gate to a worker that already has
-  findings, record them with `vgi-lint lint --baseline vgi-lint-baseline --update-baseline`
-  and set `baseline` in `vgi-lint.toml`. After that, only new findings fail.
-
-Metadata lives in `src/meta.ts` and the `tags`/`examples` of each function.
-
-## Logging and debugging
-
-stdout carries the Arrow protocol, so **never print to stdout**. Log to stderr instead.
-Use `log` from `src/log.ts` (it writes to stderr); `--debug` or `--log-level debug` turns it up and also enables the SDK's own tracing (`VGI_DEBUG`).
-
-- Under DuckDB (stdio/launch), worker stderr shows up in DuckDB's error messages and
-  terminal.
-- In Docker it goes to `docker logs`.
-- `make debug` runs one query against the worker with debug logging on.
-
-## Deploying
-
-The same binary serves stdio (DuckDB starts it locally) or HTTP (you host it):
-
-```bash
-docker build -t weather-worker .
-docker run -p 8000:8000 -e SQUARE_API_TOKEN=... weather-worker   # health: GET /health
-```
-
-```sql
-ATTACH 'square' (TYPE vgi, LOCATION 'https://workers.example.com/square');
-```
-
-Put hosted workers behind TLS and authentication. See
-[authentication](https://query.farm/vgi/authentication) for bearer tokens and JWTs, and
-[distributing a worker](https://query.farm/vgi/distributing-a-worker) for packaging.
-Pass secrets with `-e` or your platform's secret manager.
-
-## Releasing
-
-Push a tag like `v0.1.0`. The release workflow compiles the worker with `bun build --compile` into a standalone executable for Linux (x86-64, arm64), macOS (arm64) and Windows (x86-64), and attaches the archives to the GitHub release. Users download one file and point `LOCATION` at it, with no Bun or `node_modules` on the host. Every artifact is signed with cosign and
-carries SLSA build provenance. `ci/check-version.sh` makes sure the tag matches the
-version in `package.json`.
-
-## Using with coding agents
-
-[AGENTS.md](AGENTS.md) is written for AI coding agents (Claude Code reads it via
-`CLAUDE.md`; Codex, Cursor and others read it directly). It covers the commands, the
-recipe for adding a function, the metadata checklist and the sharp edges. A good first
-prompt:
-
-> Read AGENTS.md. Replace `fetch_items` with `forecast(lat DOUBLE, lon DOUBLE)` that calls
-> the Open-Meteo API. Include full metadata, a mock-server test and a `SQUARE_LIVE` test.
-> You're done when `make check` passes.
-
-## Keeping up with the template
-
-`make template-diff` shows what changed upstream (CI, docs, examples) since your copy was
-made. Your copy records its template version in `.vgi-starter.json`.
-
-## Learn more
-
-- [What is VGI?](https://query.farm/vgi) · [Getting started](https://query.farm/vgi/getting-started) · [Building a worker](https://query.farm/vgi/building-a-worker)
-- [TypeScript SDK docs](https://query.farm/vgi/docs/typescript/): [scalar tutorial](https://query.farm/vgi/docs/typescript/tutorial/scalar/), [table tutorial](https://query.farm/vgi/docs/typescript/tutorial/table/)
-- [Distributing a worker](https://query.farm/vgi/distributing-a-worker) · [Choosing a language](https://query.farm/vgi/languages) · [llms.txt](https://query.farm/vgi/llms.txt)
-- SDK source: [@query-farm/vgi](https://github.com/Query-farm/vgi-typescript) · RPC layer: [https://vgi-rpc-typescript.query.farm](https://vgi-rpc-typescript.query.farm)
-
-## Support
-
-Open an issue on this repository. For VGI itself, see [query.farm](https://query.farm).
-
-## Authorship & license
-
-The starter template is written by [Query.Farm](https://query.farm) and released under
-the [BSD Zero Clause License](LICENSE) (0BSD). Use it for anything, with no attribution
-required. Replace this section with your own license once the code is yours.
+Copyright 2026 Query Farm LLC - https://query.farm

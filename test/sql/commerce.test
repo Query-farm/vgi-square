@@ -1,0 +1,199 @@
+# name: test/sql/commerce.test
+# description: commerce vocabulary values on the fixture seller: statuses, channels, money exactness, reconciliation, PII gating
+# group: [square]
+
+require vgi
+
+require-env SQUARE_WORKER
+
+require-env SQUARE_MOCK_API
+
+statement ok
+ATTACH 'square' (TYPE vgi, LOCATION '{SQUARE_WORKER}');
+
+statement ok
+CREATE SECRET square_fixture (TYPE square, ACCESS_TOKEN 'test-token', BASE_URL '{SQUARE_MOCK_API}');
+
+# ------------------------------------------------------------------ orders
+
+query TTTTTTT
+SELECT order_id, order_status, financial_status, fulfillment_status, channel, raw_status, source_name
+FROM square.commerce.orders ORDER BY order_id
+----
+ORD1USDPOS	completed	paid	fulfilled	pos	COMPLETED	Square Point of Sale
+ORD2USDWEB	completed	partially_refunded	fulfilled	online	COMPLETED	Square Online
+ORD3USDCXL	cancelled	voided	cancelled	pos	CANCELED	Square Point of Sale
+ORD4USDDASH	open	pending	unfulfilled	marketplace	OPEN	DoorDash
+ORD5JPYPOS	completed	paid	fulfilled	pos	COMPLETED	Square Point of Sale
+ORD6KWDPOP	completed	refunded	fulfilled	pos	COMPLETED	NULL
+ORD7USDDRAFT	draft	pending	unfulfilled	draft_order	DRAFT	Acme Integration
+ORD8USDAUTH	open	authorized	partial	online	OPEN	Square Online
+ORD9USDWEB2	completed	paid	fulfilled	online	COMPLETED	Square Online
+ORDAUSDFILL	completed	paid	fulfilled	pos	COMPLETED	Square Point of Sale
+
+# Every order is from the one merchant; the order in the 2nd location chunk (11th+ location) is included.
+query TTI
+SELECT platform, store_id, count(*) FROM square.commerce.orders GROUP BY ALL
+----
+square	MLX3SQMERCH01	10
+
+query TT
+SELECT order_id, cancelled_at FROM square.commerce.orders WHERE cancelled_at IS NOT NULL
+----
+ORD3USDCXL	2026-04-01 12:00:00+00
+
+query TTTTTTTI
+SELECT order_id, currency, subtotal, discount_total, shipping_total, tax_total, total, line_count
+FROM square.commerce.orders WHERE order_id IN ('ORD1USDPOS', 'ORD2USDWEB') ORDER BY order_id
+----
+ORD1USDPOS	USD	14.2500	1.4200	0.0000	1.0900	15.9200	2
+ORD2USDWEB	USD	24.0000	0.0000	5.9900	0.0000	29.9900	1
+
+query TT
+SELECT order_number, ship_country_code FROM square.commerce.orders WHERE order_id = 'ORD2USDWEB'
+----
+1002	CA
+
+# ------------------------------------------------------------------ money exactness (JPY 0 decimals, KWD 3)
+
+query TTTT
+SELECT order_id, currency, total, refunded_total FROM square.commerce.orders
+WHERE currency IN ('JPY', 'KWD') ORDER BY order_id
+----
+ORD5JPYPOS	JPY	3960.0000	0.0000
+ORD6KWDPOP	KWD	2.0000	2.0000
+
+query T
+SELECT bool_and(total = CASE currency WHEN 'JPY' THEN 3960::DECIMAL(18,4) ELSE 2.000::DECIMAL(18,4) END)
+FROM square.commerce.orders WHERE currency IN ('JPY', 'KWD')
+----
+true
+
+query TTTT
+SELECT line_id, unit_price, line_total, typeof(unit_price) FROM square.commerce.order_lines
+WHERE currency IN ('JPY', 'KWD') ORDER BY line_id
+----
+o5-l1	1200.0000	3600.0000	DECIMAL(18,4)
+o6-l1	1.2500	1.2500	DECIMAL(18,4)
+o6-l2	0.3750	0.7500	DECIMAL(18,4)
+
+query TTT
+SELECT refund_id, currency, amount FROM square.commerce.refunds WHERE currency = 'KWD'
+----
+REF2KWD	KWD	2.0000
+
+query TTT
+SELECT variant_id, currency, price FROM square.commerce.products WHERE currency IN ('JPY', 'KWD') ORDER BY variant_id
+----
+VARDATES	KWD	1.2500
+VARMATCHA	JPY	1200.0000
+VARQAHWA	KWD	0.3750
+
+# ------------------------------------------------------------------ reconciliation
+# README: sum(order_lines.line_total) = orders.subtotal - orders.discount_total, exactly, for every order.
+
+query II
+SELECT count(*), count(*) FILTER (WHERE o.subtotal - o.discount_total <> l.lines)
+FROM square.commerce.orders o
+JOIN (SELECT order_id, sum(line_total) AS lines FROM square.commerce.order_lines GROUP BY order_id) l USING (order_id)
+----
+10	0
+
+# total = subtotal - discount + shipping + tax + tip (tip is in main.orders).
+query I
+SELECT count(*) FROM square.commerce.orders o JOIN square.main.orders n USING (order_id)
+WHERE o.total <> o.subtotal - o.discount_total + o.shipping_total + o.tax_total + n.total_tip_money
+----
+0
+
+# line_count matches the lines table.
+query I
+SELECT count(*) FROM square.commerce.orders o
+WHERE line_count <> (SELECT count(*) FROM square.commerce.order_lines l WHERE l.order_id = o.order_id)
+----
+0
+
+# ------------------------------------------------------------------ order lines
+
+query TTTTTITTT
+SELECT order_id, line_id, product_id, variant_id, sku, quantity, unit_price, discount_total, line_total
+FROM square.commerce.order_lines WHERE order_id IN ('ORD1USDPOS', 'ORD7USDDRAFT', 'ORD8USDAUTH') ORDER BY order_id, line_id
+----
+ORD1USDPOS	o1-l1	ITLATTE	VARLATTE_L	LAT-L	2	5.2500	1.0500	9.4500
+ORD1USDPOS	o1-l2	ITCROISS	VARCROISS	CRO-1	1	3.7500	0.3700	3.3800
+ORD7USDDRAFT	o7-l1	NULL	NULL	NULL	1	10.0000	0.0000	10.0000
+ORD8USDAUTH	o8-l1	ITBEANS	VARBEANS_LB	BEAN-W	2	10.0000	0.0000	15.0000
+ORD8USDAUTH	o8-l2	ITMUG	VARMUG	MUG-1	1	18.0000	0.0000	18.0000
+
+# ------------------------------------------------------------------ refunds: linked only; old (2023) refund included
+
+query TTTT
+SELECT refund_id, order_id, raw_status, reason FROM square.commerce.refunds ORDER BY refund_id
+----
+REF1USDWEB	ORD2USDWEB	COMPLETED	Damaged in transit
+REF2KWD	ORD6KWDPOP	COMPLETED	Customer request
+REF4REJECT	ORD1USDPOS	REJECTED	Duplicate
+
+# ------------------------------------------------------------------ products
+
+query TTTTTI
+SELECT product_id, variant_id, title, variant_title, status, inventory_quantity
+FROM square.commerce.products ORDER BY variant_id
+----
+ITBEANS	VARBEANS_KG	Coffee Beans	1 kg	active	5
+ITBEANS	VARBEANS_LB	Coffee Beans	By weight	active	12
+ITCROISS	VARCROISS	Croissant	Regular	active	NULL
+ITDATES	VARDATES	Dates Box	Box	active	NULL
+ITLATTE	VARLATTE_L	Latte	Large	active	15
+ITLATTE	VARLATTE_S	Latte	Small	active	8
+ITMATCHA	VARMATCHA	Matcha	Regular	active	20
+ITMUG	VARMUG	Mug	Regular	archived	NULL
+ITQAHWA	VARQAHWA	Qahwa	Cup	active	NULL
+
+# Variable pricing has no price.
+query TT
+SELECT price, currency FROM square.commerce.products WHERE variant_id = 'VARBEANS_LB'
+----
+NULL	NULL
+
+# ------------------------------------------------------------------ customers and PII (default: hidden)
+
+query TTTTT
+SELECT customer_id, email, full_name, country_code, accepts_marketing FROM square.commerce.customers ORDER BY customer_id
+----
+CUST1	NULL	NULL	US	true
+CUST2	NULL	NULL	CA	false
+CUST3	NULL	NULL	JP	NULL
+
+query I
+SELECT count(*) FROM square.commerce.orders WHERE customer_email IS NOT NULL
+----
+0
+
+statement ok
+ATTACH 'square' AS square_pii (TYPE vgi, LOCATION '{SQUARE_WORKER}', include_pii true);
+
+query TTT
+SELECT customer_id, email, full_name FROM square_pii.commerce.customers ORDER BY customer_id
+----
+CUST1	ada@example.com	Ada Lovelace
+CUST2	pat@example.com	Pat Doe
+CUST3	NULL	NULL
+
+query TT
+SELECT order_id, customer_email FROM square_pii.commerce.orders WHERE customer_email IS NOT NULL ORDER BY order_id
+----
+ORD2USDWEB	pat@example.com
+ORD4USDDASH	eat@example.com
+
+# ------------------------------------------------------------------ union across attachments (the vocabulary's purpose)
+
+query TI
+SELECT platform, count(*) FROM (
+  SELECT * FROM square.commerce.orders UNION ALL BY NAME SELECT * FROM square_pii.commerce.orders
+) GROUP BY platform
+----
+square	20
+
+statement ok
+DETACH square_pii;

@@ -15,16 +15,19 @@ import { field, type VgiDataType, type VgiField } from "@query-farm/vgi";
 export const CATALOG_NAME = "square";
 export const VERSION = "0.1.0";
 
-export const SOURCE_URL = "https://github.com/your-org/vgi-square";
+export const SOURCE_URL = "https://github.com/Query-farm/vgi-square";
 
 /**
- * Categories group functions in docs and agent tools. Every object's
+ * Categories group tables in docs and agent tools. Every object's
  * `vgi.category` must name one of these.
  */
 export const SCHEMA_CATEGORIES = [
-  { name: "text", title: "Text", description: "Functions that build or transform strings." },
-  { name: "generators", title: "Generators", description: "Table functions that generate rows." },
-  { name: "api", title: "REST APIs", description: "Table functions that read from HTTP APIs." },
+  { name: "orders", title: "Orders", description: "Orders and their line items." },
+  { name: "refunds", title: "Refunds", description: "Payment refunds." },
+  { name: "catalog", title: "Catalog", description: "Items, variations and inventory." },
+  { name: "customers", title: "Customers", description: "Customer profiles." },
+  { name: "store", title: "Store", description: "The seller account and its locations." },
+  { name: "money", title: "Money", description: "Exact conversion of Square minor-unit amounts." },
 ] as const;
 
 export type Category = (typeof SCHEMA_CATEGORIES)[number]["name"];
@@ -62,84 +65,112 @@ export function column(name: string, type: VgiDataType, comment: string, nullabl
 }
 
 export const CATALOG_DOC_LLM =
-  "An example VGI worker generated from the Query.Farm starter template. It shows the three shapes " +
-  "most workers need: a vectorized scalar function with an overload, a deterministic table " +
-  "function with a named default argument, and a table function that pages through a REST API with " +
-  "retries and an optional bearer token taken from a DuckDB secret or an environment variable. " +
-  "Replace them with your own functions; keep the metadata complete so agents can discover and " +
-  "call them.";
+  "Read-only SQL access to a Square seller account: orders and their line items, payment refunds, catalog item " +
+  "variations with inventory, customer profiles, locations and the merchant profile. Two schemas: `commerce` " +
+  "holds the cross-platform commerce vocabulary with the exact columns the Shopify, BigCommerce, WooCommerce and " +
+  "Amazon workers use, so attachments UNION ALL BY NAME; `main` holds Square-shaped tables with every platform " +
+  "field (tips, tenders, exact quantities, unlinked refunds, per-location stock) plus two money helper scalars. " +
+  "Authenticate with CREATE SECRET (TYPE square, ACCESS_TOKEN '...'); add ENVIRONMENT 'sandbox' for sandbox " +
+  "tokens or BASE_URL for a proxy. Money is `DECIMAL(18,4)` converted exactly from Square minor units (JPY has " +
+  "0 decimals, KWD 3). Date ranges, order states, locations, customers and refund statuses push down into " +
+  "Square's search filters. Customer names, emails and phones are NULL unless attached with include_pii true.";
 
 export const CATALOG_DOC_MD =
-  "# VGI square worker\n\n" +
-  "**An example [VGI](https://query.farm/vgi) worker that brings custom functions into DuckDB " +
-  "SQL.** It was generated from the Query.Farm starter template and is meant to be renamed and " +
-  "rewritten: every function here demonstrates one pattern you will reuse, from vectorized scalars " +
-  "and streaming table functions to a REST API reader that retries politely and reads a bearer " +
-  "token from a DuckDB secret or the environment.\n\n" +
-  "The worker speaks [Apache Arrow](https://arrow.apache.org/) to [DuckDB](https://duckdb.org/) " +
-  "over stdin/stdout, a Unix socket, or HTTP, so the same code runs as a local subprocess or a " +
-  "hosted service. See the " +
-  "[VGI documentation](https://query.farm/vgi/docs/) to learn more.";
+  "# Square in DuckDB\n\n" +
+  "**Query a [Square](https://squareup.com) seller account with SQL.** Orders, line items, refunds, catalog " +
+  "variations with live inventory, customers and locations become DuckDB tables, streamed page by page from the " +
+  "Square API with filters pushed into Square's own search endpoints.\n\n" +
+  "- The `commerce` schema is the shared commerce vocabulary: UNION it with the Shopify, BigCommerce, " +
+  "WooCommerce and Amazon workers.\n" +
+  "- The `main` schema keeps Square's own fields: locations, tips, tenders, exact quantities, unlinked refunds.\n" +
+  "- Authenticate with a `square` secret holding an access token; sandbox tokens set `ENVIRONMENT 'sandbox'`.\n\n" +
+  "Money is exact `DECIMAL(18,4)`; personal data is hidden unless you attach with `include_pii true`.";
 
-// The catalog comment is the one-line description directories show: one plain
-// paragraph, no Markdown, no function list. The long overview is CATALOG_DOC_MD.
+// The catalog comment is the one-line description directories show.
 export const CATALOG_COMMENT =
-  "An example VGI worker from the Query.Farm starter template that adds a greeting scalar, a " +
-  "sequence generator and a paginated REST API reader to DuckDB SQL. Rename it and replace them " +
-  "with your own functions.";
+  "Read-only Square seller data in DuckDB: orders, line items, refunds, catalog variations with inventory, " +
+  "customers and locations, in Square's shape and in the shared commerce vocabulary.";
 
 export const SCHEMA_COMMENT =
-  "The starter template's example functions, one per common worker pattern: a scalar, a table " +
-  "function and a REST API reader.";
+  "Square-shaped tables with every platform field the commerce vocabulary leaves out, plus money helpers.";
 
 export const SCHEMA_DOC_LLM =
-  "The `main` schema holds the starter template's example functions, one per common worker " +
-  "pattern. `greet(name)` and `greet(name, style)` are vectorized scalars: use them inside a " +
-  "projection or predicate, one result per row; `style` is a constant that must be 'casual' or " +
-  "'formal'. `sequence_table(count, step := 1)` is a deterministic table function that returns " +
-  "`count` rows of `(n, squared)`; use it for demos, tests, and as a template for generators. " +
-  "`fetch_items(base_url, page_size := 100)` reads every item from a paginated JSON REST API as " +
-  "`(id, name, category, price)` rows, streaming one page per batch, retrying rate-limited " +
-  "requests, and authenticating with a `square_api` DuckDB secret or the `SQUARE_API_TOKEN` " +
-  "environment variable. Scalars cannot take named arguments; table functions can.";
+  "The `main` schema mirrors Square's own objects and field names: the seller account and its locations, " +
+  "orders with tip, service-charge and tender detail, line items with exact `DECIMAL(18,5)` quantities and " +
+  "Square's tax-inclusive totals, every payment refund (including unlinked ones), catalog items flattened to " +
+  "one row per variation, per-location inventory by state, and customer profiles (PII-gated). Money is " +
+  "`DECIMAL(18,4)`; ids join across tables (location_id, order_id, catalog object ids). All tables need a " +
+  "`square` secret; the two money scalars do not. Use it for Square-specific questions; use the `commerce` " +
+  "schema for cross-platform analysis.";
 
 export const SCHEMA_DOC_MD =
-  "## main\n\n" +
-  "The starter template's example functions, one per common worker pattern.\n\n" +
-  "- **Scalars** answer one question per row and slot into a projection or predicate.\n" +
-  "- **Table functions** return sets of rows, streamed to DuckDB in Arrow batches.\n" +
-  "- **REST readers** page through an HTTP API and authenticate with a DuckDB secret.";
+  "## main\n\nSquare-shaped tables with every platform field the commerce vocabulary leaves out: " +
+  "locations, tips, tenders, exact quantities, unlinked refunds and stock per location and state.\n\n" +
+  "- Ids join across tables (`location_id`, `order_id`, catalog object ids)\n" +
+  "- Names and contact details need `include_pii true` on ATTACH\n" +
+  "- The money scalars convert raw Square minor units exactly";
+
+export const COMMERCE_COMMENT =
+  "The shared commerce vocabulary: orders, order_lines, refunds, products and customers with identical columns " +
+  "across the Square, Shopify, BigCommerce, WooCommerce and Amazon workers.";
+
+export const COMMERCE_DOC_LLM =
+  "The `commerce` schema has exactly the columns of the cross-platform commerce vocabulary so several store " +
+  "ATTACHes UNION ALL BY NAME: platform ('square'), store_id (Square merchant id), money as `DECIMAL(18,4)` " +
+  "with a currency column, `TIMESTAMPTZ` instants and normalized statuses (order_status, financial_status, " +
+  "fulfillment_status, channel) with the raw Square value in raw_status / source_name. orders.subtotal is the " +
+  "sum of line gross sales; order_lines.line_total excludes tax, so sum(line_total) = subtotal - discount_total. " +
+  "Customer email and name are NULL unless attached with include_pii true.";
+
+export const COMMERCE_DOC_MD =
+  "## commerce\n\nThe cross-platform commerce vocabulary: identical columns in every commerce worker, so " +
+  "`UNION ALL BY NAME` across a Square and a Shopify attachment just works.\n\n" +
+  "- `sum(order_lines.line_total) = orders.subtotal - orders.discount_total`\n" +
+  "- Statuses are normalized; the raw Square value is kept in `raw_status`\n" +
+  "- PII (email, name) needs `include_pii true` on ATTACH";
 
 export const AGENT_TEST_TASKS = [
-  { name: "formal_greeting", prompt: "Using the square worker, greet the name 'Grace' formally." },
   {
-    name: "sum_of_squares",
-    prompt:
-      "Using the square worker, what is the sum of the squared column for the first 10 rows " +
-      "of the sequence with the default step?",
+    name: "revenue_by_currency",
+    prompt: "Using the attached Square account, what is the total of completed orders in each currency?",
   },
+  { name: "refunded_orders", prompt: "Which Square orders were fully refunded? Give their order ids." },
   {
-    name: "stepped_sequence",
-    prompt: "List the n values of a 4-row sequence that steps by 5, in ascending order.",
+    name: "low_stock",
+    prompt: "Which Square product variations that track inventory have fewer than 10 units in stock?",
   },
+  { name: "top_lines", prompt: "Across all Square orders, which line item title has the highest total line value?" },
+  { name: "refunds_by_currency", prompt: "How much money was refunded per currency on Square orders?" },
   {
-    name: "items_per_category",
-    prompt:
-      "The items API is running at https://vgi-starter-api.query-farm.services/v1. How many items does it have in each category?",
+    name: "marketing_opt_in",
+    prompt: "How many Square customers accept marketing email, and how many do not?",
   },
+  { name: "merchant_country", prompt: "Which country and default currency is the attached Square seller in?" },
+  { name: "active_locations", prompt: "List the active Square locations with their currency." },
+  { name: "tips_by_location", prompt: "What were the total tips per Square location?" },
+  { name: "fractional_quantities", prompt: "Which Square line items were sold in fractional (non-whole) quantities?" },
+  { name: "unlinked_refunds", prompt: "List Square refunds that are not linked to any payment." },
+  { name: "variable_priced", prompt: "Which Square catalog variations use variable pricing?" },
+  { name: "stock_per_location", prompt: "How many units are in stock at each Square location?" },
+  { name: "customer_sources", prompt: "How many Square customer profiles came from each creation source?" },
+  {
+    name: "kwd_conversion",
+    prompt: "Convert a Square amount of 1250 minor units of KWD into its exact decimal value.",
+  },
+  { name: "currency_digits", prompt: "How many minor-unit decimal digits does the Japanese yen have?" },
 ];
 
 export const CATALOG_TAGS: Record<string, string> = {
-  "vgi.title": "VGI Square Worker",
-  "vgi.subtitle": "Example DuckDB functions to rename and replace: a scalar, a table function and a REST API reader.",
+  "vgi.title": "Square Commerce",
+  "vgi.subtitle": "Square orders, refunds, catalog, inventory and customers as DuckDB tables.",
   "vgi.doc_llm": CATALOG_DOC_LLM,
   "vgi.doc_md": CATALOG_DOC_MD,
   "vgi.source_url": SOURCE_URL,
   "vgi.icon_url": "https://query.farm/media-kit/products/vgi/vgi-logo.png",
   "vgi.license": "0BSD",
   "vgi.author": "Query.Farm",
-  "vgi.copyright": "Copyright 2026 Query.Farm LLC",
-  "vgi.keywords": keywordsArray("vgi, duckdb, starter template, example worker, rest api, table function"),
+  "vgi.copyright": "Copyright 2026 Query Farm LLC - https://query.farm",
+  "vgi.keywords": keywordsArray("square, point of sale, commerce, orders, refunds, inventory, customers, payments"),
   "vgi.support_contact": `${SOURCE_URL}/issues`,
   "vgi.support_policy_url": `${SOURCE_URL}#support`,
   // Public analyst tasks for `vgi-lint simulate`; private graders live in vgi-agent-tests.yaml.
@@ -147,10 +178,19 @@ export const CATALOG_TAGS: Record<string, string> = {
 };
 
 export const SCHEMA_TAGS: Record<string, string> = {
-  "vgi.title": "Square Functions",
-  domain: "examples",
-  "vgi.keywords": keywordsArray("greeting, sequence, generator, rest api, pagination"),
+  "vgi.title": "Square Native Tables",
+  domain: "commerce",
+  "vgi.keywords": keywordsArray("square, orders, locations, refunds, catalog, inventory, customers"),
   "vgi.doc_llm": SCHEMA_DOC_LLM,
   "vgi.doc_md": SCHEMA_DOC_MD,
   "vgi.categories": JSON.stringify(SCHEMA_CATEGORIES),
+};
+
+export const COMMERCE_SCHEMA_TAGS: Record<string, string> = {
+  "vgi.title": "Commerce Vocabulary",
+  domain: "commerce",
+  "vgi.keywords": keywordsArray("commerce, orders, order lines, refunds, products, customers, union, cross-platform"),
+  "vgi.doc_llm": COMMERCE_DOC_LLM,
+  "vgi.doc_md": COMMERCE_DOC_MD,
+  "vgi.categories": JSON.stringify(SCHEMA_CATEGORIES.filter((c) => c.name !== "store" && c.name !== "money")),
 };

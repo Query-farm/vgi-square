@@ -1,16 +1,59 @@
 # Private graders for the public vgi.agent_test_tasks in the worker's catalog metadata.
-# `vgi-lint lint --ai` runs an agent on each prompt and grades it with check_sql.
-# See https://github.com/Query-farm/vgi-lint-check (VGI920).
+# `vgi-lint lint --ai` runs an agent on each prompt and grades it (VGI920).
+#
+# Every square table needs a `square` secret. The offline fixture server works:
+# start `python3 test/mock_api/server.py` and run
+#   CREATE SECRET (TYPE square, ACCESS_TOKEN 'test-token', BASE_URL 'http://127.0.0.1:<port>');
+# The fixture data is static, so the tasks compare against reference queries.
 tasks:
-  - name: formal_greeting
-    reference_sql: SELECT square.main.greet('Grace', 'formal') AS greeting
-  - name: sum_of_squares
-    reference_sql: SELECT sum(squared) AS total FROM square.main.sequence_table(10)
-  - name: stepped_sequence
-    reference_sql: SELECT n FROM square.main.sequence_table(4, step := 5) ORDER BY n
-  # Reads the public demo API (https://vgi-starter-api.query-farm.services/v1).
-  - name: items_per_category
-    check_sql: >-
-      SELECT count(*) = 3 AND sum(items) = 25
-      FROM (SELECT category, count(*) AS items
-            FROM square.main.fetch_items('https://vgi-starter-api.query-farm.services/v1') GROUP BY category)
+  - name: revenue_by_currency
+    reference_sql: >-
+      SELECT currency, sum(total) AS total FROM square.commerce.orders
+      WHERE order_status = 'completed' GROUP BY currency ORDER BY currency
+  - name: refunded_orders
+    reference_sql: >-
+      SELECT order_id FROM square.commerce.orders WHERE financial_status = 'refunded' ORDER BY order_id
+  - name: low_stock
+    reference_sql: >-
+      SELECT variant_id, inventory_quantity FROM square.commerce.products
+      WHERE inventory_quantity < 10 ORDER BY variant_id
+  - name: top_lines
+    reference_sql: >-
+      SELECT title, sum(line_total) AS total FROM square.commerce.order_lines
+      GROUP BY title ORDER BY total DESC LIMIT 1
+  - name: refunds_by_currency
+    reference_sql: >-
+      SELECT currency, sum(amount) AS refunded FROM square.commerce.refunds
+      WHERE raw_status = 'COMPLETED' GROUP BY currency ORDER BY currency
+  - name: marketing_opt_in
+    reference_sql: >-
+      SELECT accepts_marketing, count(*) AS customers FROM square.commerce.customers
+      WHERE accepts_marketing IS NOT NULL GROUP BY accepts_marketing ORDER BY accepts_marketing
+  - name: merchant_country
+    reference_sql: SELECT country, currency FROM square.main.merchants
+  - name: active_locations
+    reference_sql: >-
+      SELECT name, currency FROM square.main.locations WHERE status = 'ACTIVE' ORDER BY name
+  - name: tips_by_location
+    reference_sql: >-
+      SELECT location_id, sum(total_tip_money) AS tips FROM square.main.orders GROUP BY location_id ORDER BY location_id
+  - name: fractional_quantities
+    reference_sql: >-
+      SELECT order_id, name, quantity FROM square.main.order_line_items
+      WHERE quantity <> floor(quantity) ORDER BY order_id
+  - name: unlinked_refunds
+    reference_sql: SELECT refund_id FROM square.main.refunds WHERE unlinked ORDER BY refund_id
+  - name: variable_priced
+    reference_sql: >-
+      SELECT variation_id FROM square.main.catalog_items WHERE pricing_type = 'VARIABLE_PRICING' ORDER BY variation_id
+  - name: stock_per_location
+    reference_sql: >-
+      SELECT location_id, sum(quantity) AS units FROM square.main.inventory_counts
+      WHERE state = 'IN_STOCK' GROUP BY location_id ORDER BY location_id
+  - name: customer_sources
+    reference_sql: >-
+      SELECT creation_source, count(*) AS customers FROM square.main.customers GROUP BY creation_source ORDER BY creation_source
+  - name: kwd_conversion
+    reference_sql: SELECT square.main.minor_to_decimal(1250, 'KWD') AS amount
+  - name: currency_digits
+    reference_sql: SELECT square.main.currency_exponent('JPY') AS digits

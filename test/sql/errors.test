@@ -1,0 +1,76 @@
+# name: test/sql/errors.test
+# description: credential and configuration errors reach the user with a clear message; the 429 retry path is exercised by every run
+# group: [square]
+
+require vgi
+
+require-env SQUARE_WORKER
+
+require-env SQUARE_MOCK_API
+
+statement ok
+ATTACH 'square' (TYPE vgi, LOCATION '{SQUARE_WORKER}');
+
+statement ok
+CREATE SECRET square_fixture (TYPE square, ACCESS_TOKEN 'test-token', BASE_URL '{SQUARE_MOCK_API}');
+
+# The fixture server rate-limits the first request to each endpoint (429 + Retry-After); scans still succeed.
+query I
+SELECT count(*) FROM square.main.locations
+----
+12
+
+statement ok
+DROP SECRET square_fixture;
+
+statement error
+SELECT count(*) FROM square.commerce.orders
+----
+<REGEX>:.*no square secret.*
+
+statement ok
+CREATE SECRET square_bad (TYPE square, ACCESS_TOKEN 'wrong-token', BASE_URL '{SQUARE_MOCK_API}');
+
+statement error
+SELECT count(*) FROM square.commerce.customers
+----
+<REGEX>:.*HTTP 401.*UNAUTHORIZED.*
+
+statement ok
+DROP SECRET square_bad;
+
+statement ok
+CREATE SECRET square_http (TYPE square, ACCESS_TOKEN 'test-token', BASE_URL 'http://example.com');
+
+statement error
+SELECT count(*) FROM square.main.merchants
+----
+<REGEX>:.*base_url must use https.*
+
+statement ok
+DROP SECRET square_http;
+
+statement ok
+CREATE SECRET square_env (TYPE square, ACCESS_TOKEN 'test-token', ENVIRONMENT 'staging');
+
+statement error
+SELECT count(*) FROM square.main.merchants
+----
+<REGEX>:.*environment must be 'production' or 'sandbox'.*
+
+statement ok
+DROP SECRET square_env;
+
+# The access token never appears in duckdb_secrets().
+statement ok
+CREATE SECRET square_fixture (TYPE square, ACCESS_TOKEN 'test-token', BASE_URL '{SQUARE_MOCK_API}');
+
+query I
+SELECT count(*) FROM duckdb_secrets() WHERE secret_string LIKE '%test-token%'
+----
+0
+
+query I
+SELECT count(*) FROM square.main.merchants
+----
+1

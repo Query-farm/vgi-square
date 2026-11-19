@@ -1,0 +1,32 @@
+# name: test/sql/commerce_shape_customers.test
+# description: commerce.customers matches COMMERCE-VOCABULARY.md exactly (body copied unchanged from vgi-tasker/commerce/customers.shape.test)
+# group: [square]
+
+require vgi
+
+require-env SQUARE_WORKER
+
+require-env SQUARE_MOCK_API
+
+statement ok
+ATTACH 'square' (TYPE vgi, LOCATION '{SQUARE_WORKER}');
+
+statement ok
+CREATE SECRET square_fixture (TYPE square, ACCESS_TOKEN 'test-token', BASE_URL '{SQUARE_MOCK_API}');
+
+# Canonical shape of commerce.customers (COMMERCE-VOCABULARY.md). Replace square with your catalog name.
+query TTT
+SELECT column_name, data_type, is_nullable FROM duckdb_columns() WHERE database_name = 'square' AND schema_name = 'commerce' AND table_name = 'customers' ORDER BY column_index
+----
+platform	VARCHAR	false
+store_id	VARCHAR	false
+customer_id	VARCHAR	false
+email	VARCHAR	true
+full_name	VARCHAR	true
+created_at	TIMESTAMP WITH TIME ZONE	true
+updated_at	TIMESTAMP WITH TIME ZONE	true
+orders_count	BIGINT	true
+total_spent	DECIMAL(18,4)	true
+currency	VARCHAR	true
+country_code	VARCHAR	true
+accepts_marketing	BOOLEAN	true
