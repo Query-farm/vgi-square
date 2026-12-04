@@ -24,11 +24,22 @@ import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from socketserver import TCPServer
 
 import duckdb
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+
+
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    """Fixture servers need no reverse-DNS lookup during HTTPServer.server_bind."""
+    def server_bind(self):
+        TCPServer.server_bind(self)
+        self.server_name = 'localhost'
+        self.server_port = self.server_address[1]
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = json.loads((ROOT/'.vgi-starter.json').read_text())['name']
@@ -98,7 +109,7 @@ def started(command, env, cwd):
                     yield process, int(match[1])
                     return
             errors.seek(0)
-            raise RuntimeError('worker did not become ready: ' + errors.read().decode(errors='replace')[-2000:])
+            raise RuntimeError(f'{Path(command[0]).name} subprocess did not become ready (exit={process.poll()}): ' + errors.read().decode(errors='replace')[-2000:])
         finally:
             process.terminate()
             try: process.wait(timeout=5)
@@ -159,13 +170,14 @@ def main():
     check('stock DuckDB 2.0.1', duckdb.__version__ == '2.0.1')
     worker = args.worker.resolve() if args.worker else None
     artifact = {'binary': str(worker), 'sha256': hashlib.sha256(worker.read_bytes()).hexdigest()} if worker else {'image': args.image}
-    jwks = ThreadingHTTPServer(('127.0.0.1', 0), JwksHandler)
+    jwks = LoopbackHTTPServer(('127.0.0.1', 0), JwksHandler)
     threading.Thread(target=jwks.serve_forever, daemon=True).start()
     container_name = f'vgi-readiness-{CATALOG}-{os.getpid()}'
     try:
         with tempfile.TemporaryDirectory(prefix='vgi-packaged-proof-') as directory:
             mock_env = {**BASE_ENV, 'MOCK_API_TOKEN': 'test-token', 'MOCK_API_FLAKY': '1'}
             with started([sys.executable, str(ROOT/'test/mock_api/server.py')], mock_env, directory) as (_, mock_port):
+                check('fixture API ready', True)
                 connection = duckdb.connect(config={'extension_repository_directory': directory})
                 try:
                     connection.execute("SET allow_extension_repositories = 'allowed'")

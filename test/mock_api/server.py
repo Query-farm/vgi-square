@@ -42,6 +42,7 @@ import sys
 import threading
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from socketserver import TCPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -246,11 +247,21 @@ class Handler(BaseHTTPRequestHandler):
         self._handle("POST")
 
 
+
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    """Fixture servers need no reverse-DNS lookup during HTTPServer.server_bind."""
+    def server_bind(self):
+        TCPServer.server_bind(self)
+        self.server_name = 'localhost'
+        self.server_port = self.server_address[1]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=0)
     args = parser.parse_args()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    server = LoopbackHTTPServer(("127.0.0.1", args.port), Handler)
     print(f"PORT:{server.server_address[1]}", flush=True)
     sys.stdout.flush()
     server.serve_forever()
