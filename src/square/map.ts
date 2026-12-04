@@ -317,7 +317,8 @@ export function commerceCustomer(c: Json, store: StoreContext, includePii: boole
     total_spent: null,
     currency: null,
     country_code: upper(c.address?.country),
-    accepts_marketing: typeof unsub === "boolean" ? !unsub : null,
+    // Square reports opt-outs, not affirmative consent for another marketing platform.
+    accepts_marketing: unsub === true ? false : null,
   };
 }
 

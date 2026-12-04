@@ -168,7 +168,7 @@ NULL	NULL
 query TTTTT
 SELECT customer_id, email, full_name, country_code, accepts_marketing FROM square.commerce.customers ORDER BY customer_id
 ----
-CUST1	NULL	NULL	US	true
+CUST1	NULL	NULL	US	NULL
 CUST2	NULL	NULL	CA	false
 CUST3	NULL	NULL	JP	NULL
 

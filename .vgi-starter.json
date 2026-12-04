@@ -2,7 +2,7 @@
   "template": "vgi-starter-typescript",
   "lang": "typescript",
   "template_version": "1.3.6",
-  "template_commit": "0000000000000000000000000000000000000000",
+  "template_commit": "5d0eb0ee9e6e6f5ba495268cb7ad96e73edb2063",
   "post_init": [
     "bun install",
     "bun x biome format --write ."

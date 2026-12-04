@@ -12,6 +12,7 @@
  *   `Retry-After` (seconds or an HTTP date) when present.
  */
 
+import { createHash } from "node:crypto";
 import { field, type SecretTypeDescriptor, schema, secretOfType, utf8 } from "@query-farm/vgi";
 import { log } from "../log.ts";
 import { VERSION } from "../meta.ts";
@@ -83,10 +84,13 @@ export function normalizeUrl(raw: string): string {
   try {
     url = new URL(raw.trim());
   } catch {
-    throw new SquareError(`square secret: base_url '${raw}' is not a URL (expected e.g. ${PRODUCTION_URL})`);
+    throw new SquareError(`square secret: base_url is not a URL (expected e.g. ${PRODUCTION_URL})`);
   }
   if (url.protocol !== "https:" && !(url.protocol === "http:" && LOOPBACK.has(url.hostname))) {
     throw new SquareError("square secret: base_url must use https:// (http:// only for 127.0.0.1/localhost)");
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new SquareError("square secret: base_url must not contain credentials, a query, or a fragment");
   }
   return url.origin + url.pathname.replace(/\/+$/, "");
 }
@@ -126,17 +130,19 @@ export function retryDelayMs(headers: Headers, now = Date.now()): number | undef
   return Number.isNaN(t) ? undefined : Math.max(0, t - now);
 }
 
-/** Square errors are `{errors: [{category, code, detail, field}]}`. */
+/** Expose only machine error codes; details and fields can echo secrets or customer data. */
 async function errorSummary(res: Response): Promise<string> {
-  const text = await res.text();
   try {
-    const j = JSON.parse(text) as { errors?: { category?: string; code?: string; detail?: string; field?: string }[] };
-    const parts = (j.errors ?? []).map((e) =>
-      [e.code, e.detail, e.field ? `(field ${e.field})` : undefined].filter(Boolean).join(": "),
+    const j = (await res.json()) as { errors?: { code?: string }[] };
+    return (
+      (Array.isArray(j.errors) ? j.errors : [])
+        .map((e) => e.code)
+        .filter((code) => typeof code === "string" && /^[A-Z][A-Z_]{1,63}$/.test(code))
+        .slice(0, 5)
+        .join(", ") || "upstream request rejected"
     );
-    return parts.join(" - ") || text.slice(0, 300);
   } catch {
-    return text.slice(0, 300);
+    return "upstream request rejected";
   }
 }
 
@@ -152,7 +158,15 @@ export async function squareRequest(
   path: string,
   opts: { query?: Query; body?: unknown } = {},
 ): Promise<Record<string, unknown>> {
+  if (!path.startsWith("/v2/") || path.includes("?") || path.includes("#"))
+    throw new SquareError("Invalid Square API path");
   const u = new URL(cfg.baseUrl + path);
+  if (
+    u.origin !== new URL(cfg.baseUrl).origin ||
+    !u.pathname.startsWith(`${new URL(cfg.baseUrl).pathname.replace(/\/$/, "")}/v2/`)
+  ) {
+    throw new SquareError("Invalid Square API path");
+  }
   for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined && v !== "") u.searchParams.set(k, v);
   const shown = `${method} ${u.pathname}`;
   const headers: Record<string, string> = {
@@ -166,15 +180,26 @@ export async function squareRequest(
   for (let attempt = 1; ; attempt++) {
     let res: Response;
     try {
-      res = await fetch(u, { method, headers, body: payload, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    } catch (err) {
-      if (attempt >= MAX_ATTEMPTS) throw new SquareError(`${shown} failed: ${(err as Error).message}`);
+      res = await fetch(u, {
+        method,
+        headers,
+        body: payload,
+        redirect: "manual",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch {
+      if (attempt >= MAX_ATTEMPTS) throw new SquareError(`${shown} failed: transport error after ${attempt} attempts`);
       await sleep(250 * 2 ** attempt);
       continue;
     }
     if (res.ok) {
-      const text = await res.text();
-      return (text ? JSON.parse(text) : {}) as Record<string, unknown>;
+      try {
+        const body: unknown = await res.json();
+        if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("object required");
+        return body as Record<string, unknown>;
+      } catch {
+        throw new SquareError(`${shown} returned an invalid JSON object`);
+      }
     }
     const retryable = res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= MAX_ATTEMPTS) {
@@ -182,7 +207,9 @@ export async function squareRequest(
     }
     await res.body?.cancel();
     const backoff = 500 * 2 ** (attempt - 1) * (0.75 + Math.random() / 2);
-    const delay = Math.min(retryDelayMs(res.headers) ?? backoff, MAX_WAIT_MS);
+    const delay = retryDelayMs(res.headers) ?? backoff;
+    if (delay > MAX_WAIT_MS)
+      throw new SquareError(`${shown} failed with HTTP ${res.status}; retry after ${Math.ceil(delay / 1000)} seconds`);
     log.info(`square: HTTP ${res.status} for ${shown}; retry ${attempt} in ${Math.round(delay)} ms`);
     await sleep(delay);
   }
@@ -212,10 +239,13 @@ export interface StoreContext {
 
 const storeCache = new Map<string, { at: number; store: StoreContext }>();
 const STORE_TTL_MS = 60_000;
+const STORE_CACHE_LIMIT = 256;
 
 /** Merchant id and locations for this token (GET /v2/locations, cached for a minute per process). */
 export async function storeContext(cfg: SquareConfig): Promise<StoreContext> {
-  const key = `${cfg.baseUrl}\u0000${Bun.hash(cfg.token)}`;
+  const key = createHash("sha256")
+    .update(JSON.stringify([cfg.baseUrl, cfg.version, cfg.token]))
+    .digest("hex");
   const hit = storeCache.get(key);
   if (hit && Date.now() - hit.at < STORE_TTL_MS) return hit.store;
   const body = await squareRequest(cfg, "GET", "/v2/locations");
@@ -229,9 +259,23 @@ export async function storeContext(cfg: SquareConfig): Promise<StoreContext> {
   }
   if (!merchantId) throw new SquareError("could not determine the Square merchant id for this access token");
   const store = { merchantId, locations };
+  for (const [cacheKey, value] of storeCache) if (Date.now() - value.at >= STORE_TTL_MS) storeCache.delete(cacheKey);
+  if (!storeCache.has(key) && storeCache.size >= STORE_CACHE_LIMIT) {
+    const oldest = storeCache.keys().next().value;
+    if (oldest !== undefined) storeCache.delete(oldest);
+  }
   storeCache.set(key, { at: Date.now(), store });
   log.debug(`square: merchant ${merchantId}, ${locations.length} locations`);
   return store;
+}
+
+/** Validate provider cursors before carrying them into the next request. */
+export function nextCursor(body: Record<string, unknown>, previous?: string): string {
+  if (body.cursor != null && typeof body.cursor !== "string")
+    throw new SquareError("Square returned an invalid pagination cursor");
+  const next = typeof body.cursor === "string" ? body.cursor : "";
+  if (next && next === previous) throw new SquareError("Square returned a repeated pagination cursor");
+  return next;
 }
 
 /** Forget cached store contexts (tests). */

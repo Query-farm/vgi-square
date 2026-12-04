@@ -1,7 +1,7 @@
 # Common tasks. `make help` lists them. Requires Bun (https://bun.sh) and uv (https://docs.astral.sh/uv/).
 # managed-by: vgi-starters (language section below is typescript-specific)
 
-HAYBARN_VERSION ?= 2.0.0rc11
+HAYBARN_VERSION ?= 2.0.1rc3
 # vgi-lint is deliberately not pinned: the gate tracks the current quality bar.
 VGI_LINT        := uvx --prerelease=allow --from 'vgi-lint-check>=2,<3' vgi-lint lint
 LINT_ARGS       ?=
@@ -11,7 +11,7 @@ HAYBARN_UNITTEST := $(TOOLS)/bin/haybarn-unittest
 TRANSPORT       ?= stdio
 
 .DEFAULT_GOAL := help
-.PHONY: help build test test-unit test-sql test-sql-all lint lint-explain lint-ai fmt check run run-http debug tools template-diff clean
+.PHONY: help build test test-unit test-sql test-sql-all lint lint-explain lint-ai fmt check run run-http debug tools template-diff verify-release verify-image clean
 
 help: ## List the targets
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z_-]+:.*## /{printf "  %-14s %s\n",$$1,$$2}' $(MAKEFILE_LIST)
@@ -49,7 +49,14 @@ lint-explain: build ## Metadata quality report (vgi-lint, settings in vgi-lint.t
 lint-ai: ## Opt-in L3 check: an agent runs vgi-agent-tests.yaml and docs are reviewed (needs the claude CLI)
 	@$(MAKE) --no-print-directory lint-explain LINT_ARGS="--ai $(LINT_ARGS)"
 
-check: lint test-unit test-sql-all lint-explain ## Everything CI runs. Done = this passes.
+check: lint test-unit test-sql-all lint-explain ## Required source, SQL transport and metadata checks.
+
+verify-release: build ## Build and verify an extracted native archive with stock DuckDB and Orchard Passes
+	uv run --no-project --python 3.12 --with duckdb==2.0.1 --with cryptography==51.0.1 python ci/package-local.py
+
+verify-image: ## Verify an existing image on Linux: make verify-image IMAGE=worker:candidate
+	@test -n "$(IMAGE)" || { echo "Set IMAGE to a locally built Docker image" >&2; exit 1; }
+	uv run --no-project --python 3.12 --with duckdb==2.0.1 --with cryptography==51.0.1 python ci/verify-runtime.py --image "$(IMAGE)" --report dist/image-proof.json
 
 run: build ## Serve over stdio (what DuckDB launches)
 	$(WORKER)
@@ -58,7 +65,7 @@ run-http: build ## Serve over HTTP on port 8000
 	$(WORKER) --http --host 127.0.0.1 --port 8000
 
 debug: build tools ## Run one query against the worker with debug logging on stderr
-	@printf "LOAD vgi;\nATTACH 'square' (TYPE vgi, LOCATION '$(WORKER) --debug');\nSELECT square.main.greet('debug');\n" \
+	@printf "LOAD vgi;\nATTACH 'square' (TYPE vgi, LOCATION '$(WORKER) --debug');\nSELECT count(*) FROM duckdb_functions() WHERE database_name = 'square';\n" \
 	  | uvx --from haybarn-cli==$(HAYBARN_VERSION) haybarn -no-agent
 
 template-diff: ## Show upstream template changes since this project was created

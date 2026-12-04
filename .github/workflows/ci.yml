@@ -17,7 +17,7 @@ concurrency:
 env:
   # Pinned together: the SQL test runner and the metadata checker must speak the
   # same VGI protocol as the SDK. Template updates bump these (make template-diff).
-  HAYBARN_VERSION: "2.0.0rc11"
+  HAYBARN_VERSION: "2.0.1rc3"
 
 jobs:
   # bun install --frozen-lockfile, tsc --noEmit (the `typecheck` script), bun test.
@@ -101,14 +101,43 @@ jobs:
           # against the fixture server in test/mock_api.
           execute: "false"
 
-  docker:
-    name: Docker image smoke test
-    runs-on: ubuntu-latest
+  release-runtime:
+    name: Extracted release (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: bun install --frozen-lockfile
+      - name: Test extracted archive with stock DuckDB and Orchard authentication
+        run: uv run --no-project --python 3.12 --with duckdb==2.0.1 --with cryptography==51.0.1 python ci/package-local.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-proof-${{ matrix.os }}
+          path: |
+            dist/*.verification.json
+            dist/*.sha256
+
+  docker:
+    name: Docker hosted SQL and authentication
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
       - run: docker build -t worker:ci .
-      - name: HTTP /health
-        run: |
-          docker run -d --name smoke -p 8000:8000 worker:ci
-          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 1; done
-          docker logs smoke; exit 1
+      - name: Test hosted image with stock DuckDB and Orchard authentication
+        run: uv run --no-project --python 3.12 --with duckdb==2.0.1 --with cryptography==51.0.1 python ci/verify-runtime.py --image worker:ci --report dist/image-proof.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-proof
+          path: dist/image-proof.json

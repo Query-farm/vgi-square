@@ -35,6 +35,7 @@ import { log } from "../log.ts";
 import { type Category, column, objectTags } from "../meta.ts";
 import {
   configFromSecrets,
+  nextCursor,
   SECRET_TYPE,
   type SquareConfig,
   type StoreContext,
@@ -209,7 +210,7 @@ function scanFunction(spec: TableSpec): VgiFunction {
       const phases = await spec.plan(ctx);
 
       // Loop until a page yields rows or the scan ends, so no empty batches go out.
-      for (;;) {
+      for (let emptyPages = 0; emptyPages < 100; emptyPages++) {
         const phase = phases[state.phase];
         if (!phase) {
           out.finish();
@@ -222,7 +223,7 @@ function scanFunction(spec: TableSpec): VgiFunction {
             : await squareRequest(cfg, "POST", phase.path, { body: { ...phase.body, ...(cursor ? { cursor } : {}) } });
         const raw = body[phase.rowsKey];
         const items = (Array.isArray(raw) ? raw : raw && typeof raw === "object" ? [raw] : []) as Json[];
-        const next = typeof body.cursor === "string" ? body.cursor : "";
+        const next = nextCursor(body, cursor);
         if (next) state.cursor = next;
         else {
           state.phase += 1;
@@ -237,6 +238,7 @@ function scanFunction(spec: TableSpec): VgiFunction {
         out.emit(batchFromColumns(cols, full));
         return;
       }
+      throw new Error("Square returned too many consecutive empty pages");
     },
     tags: tagsOf(spec),
   });

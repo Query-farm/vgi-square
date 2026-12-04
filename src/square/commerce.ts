@@ -306,7 +306,7 @@ const CUSTOMERS: TableSpec = {
     "One row per Square customer profile (SearchCustomers) in the cross-platform commerce shape. email and " +
     "full_name are PII: NULL unless the catalog was attached with include_pii true. orders_count, total_spent " +
     "and currency are NULL because Square customer profiles carry no order aggregates; compute them from " +
-    "commerce.orders by customer_id. accepts_marketing = NOT preferences.email_unsubscribed.",
+    "commerce.orders by customer_id. accepts_marketing is false for an explicit email opt-out, otherwise NULL; absence of an opt-out does not establish consent.",
   docMd:
     "## commerce.customers\n\nSquare customer profiles. Email and name need `include_pii true`; order aggregates " +
     "are NULL (join `commerce.orders` on `customer_id`).",
@@ -323,15 +323,18 @@ const CUSTOMERS: TableSpec = {
     C.money("total_spent", "Lifetime spend in currency; always NULL because Square profiles carry no lifetime spend."),
     C.str("currency", "Always NULL (no money on Square customer profiles)."),
     C.str("country_code", "ISO country of the profile address."),
-    C.bool("accepts_marketing", "TRUE unless the customer unsubscribed from marketing email; NULL when unknown."),
+    C.bool(
+      "accepts_marketing",
+      "FALSE for an explicit email opt-out; NULL otherwise. Does not establish affirmative consent.",
+    ),
   ],
   primaryKey: ["customer_id"],
   examples: [
     {
       sql:
-        "SELECT date_trunc('month', created_at) AS month, count(*) AS new_customers, count(*) FILTER (accepts_marketing) AS marketable " +
+        "SELECT date_trunc('month', created_at) AS month, count(*) AS new_customers, count(*) FILTER (WHERE accepts_marketing = false) AS opted_out " +
         "FROM square.commerce.customers WHERE created_at >= TIMESTAMPTZ '2025-01-01' GROUP BY month ORDER BY month",
-      description: "New customers per month and how many accept marketing",
+      description: "New customers per month and explicit email opt-outs",
     },
   ],
   plan: async (ctx) => [customersPhase(ctx, "created_at", "updated_at")],

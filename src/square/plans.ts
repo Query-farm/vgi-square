@@ -3,7 +3,7 @@
  * Square request parameters, plus the batch lookups some tables add to a page.
  */
 
-import { squareRequest } from "./client.ts";
+import { nextCursor, squareRequest } from "./client.ts";
 import type { Json } from "./map.ts";
 import { quantityToDecimal } from "./money.ts";
 import { eqValues, rfc3339, timeRange } from "./pushdown.ts";
@@ -162,6 +162,7 @@ export async function inventoryInStock(ctx: ScanContext, ids: string[]): Promise
   const totals = new Map<string, bigint>();
   for (const batch of chunks([...new Set(ids)], 1000)) {
     let cursor: string | undefined;
+    const seen = new Set<string>();
     do {
       const body = await squareRequest(ctx.cfg, "POST", "/v2/inventory/counts/batch-retrieve", {
         body: { catalog_object_ids: batch, states: ["IN_STOCK"], limit: 1000, ...(cursor ? { cursor } : {}) },
@@ -171,7 +172,9 @@ export async function inventoryInStock(ctx: ScanContext, ids: string[]): Promise
         const q = quantityToDecimal(c.quantity) ?? 0n;
         totals.set(c.catalog_object_id, (totals.get(c.catalog_object_id) ?? 0n) + q);
       }
-      cursor = typeof body.cursor === "string" && body.cursor ? body.cursor : undefined;
+      cursor = nextCursor(body, cursor) || undefined;
+      if (cursor && seen.has(cursor)) throw new Error("Square returned a repeated inventory cursor");
+      if (cursor) seen.add(cursor);
     } while (cursor);
   }
   // DECIMAL(18,5) units → whole units (truncated toward zero).

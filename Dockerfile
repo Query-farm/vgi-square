@@ -7,7 +7,7 @@ FROM oven/bun:1.3-slim
 ARG VERSION=0.0.0
 ARG GIT_COMMIT=unknown
 LABEL org.opencontainers.image.title="vgi-square-worker" \
-      org.opencontainers.image.description="A VGI worker for DuckDB" \
+      org.opencontainers.image.description="Square commerce and point-of-sale data for DuckDB" \
       org.opencontainers.image.source="https://github.com/Query-farm/vgi-square" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${GIT_COMMIT}" \
@@ -28,5 +28,5 @@ USER bun
 COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
-    CMD bun -e "const r = await fetch('http://127.0.0.1:' + (process.env.PORT || '8000') + '/health'); process.exit(r.ok ? 0 : 1)"
+    CMD bun -e "const r = await fetch('http://127.0.0.1:' + (process.env.PORT || '8000') + '/health', { method: 'HEAD' }); process.exit(r.ok ? 0 : 1)"
 ENTRYPOINT ["docker-entrypoint.sh"]
